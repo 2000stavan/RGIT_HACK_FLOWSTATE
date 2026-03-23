@@ -29,11 +29,34 @@ def compute_benchmark(current_result: dict, history: list[dict] = None) -> dict:
         "insights": ["Your energy is 15% lower than average", ...],
         "history": [{"video_id", "filename", "overall_score", "date"}, ...]
     }
-
-    TODO (Piyush): Implement in Phase 2
-    See implement-piyush.md Step 2.2
     """
-    pass
+    if not history:
+        history = get_all_results()
+
+    if len(history) == 0:
+        return {"relative_score": "N/A", "percentile": 50, "insights": ["No historical data yet. Analyze more videos to unlock benchmarking."]}
+
+    avg_score = np.mean([h["overall_score"] for h in history])
+    current_score = current_result["overall_score"]
+
+    diff = current_score - avg_score
+    percentile = sum(1 for h in history if h["overall_score"] <= current_score) / len(history) * 100
+
+    insights = []
+    if diff > 10:
+        insights.append(f"This video scores {int(diff)} points ABOVE your average — great job!")
+    elif diff < -10:
+        insights.append(f"This video scores {int(abs(diff))} points BELOW your average — needs work.")
+
+    avg_highlight = np.mean([h["highlight_pct"] for h in history])
+    if current_result["highlight_percentage"] < avg_highlight - 10:
+        insights.append(f"Highlight percentage is {int(avg_highlight - current_result['highlight_percentage'])}% lower than your norm.")
+
+    return {
+        "relative_score": f"{'+' if diff >= 0 else ''}{int(diff)}",
+        "percentile": int(percentile),
+        "insights": insights,
+    }
 
 
 def compute_content_dna(attention_frames: list, visual_frames: list) -> dict:

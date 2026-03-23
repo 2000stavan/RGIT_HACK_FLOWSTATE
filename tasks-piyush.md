@@ -39,13 +39,13 @@
 ## 🟡 Phase 2: Static Frames + Historical Benchmarking (Hours 8-14)
 
 ### Static Frame Detection
-- [ ] Implement `detect_static_frames` logic
-- [ ] Identify streaks where `motion_density < 0.05` lasts for an uninterrupted 10 seconds
+- [x] Implement `detect_static_frames` logic
+- [x] Identify streaks where `motion_density < 0.05` lasts for an uninterrupted 10 seconds
 
 ### Historical Benchmarking
-- [ ] Implement `get_all_results()` from DB to pull past analysis dicts
-- [ ] Write `compute_benchmark()` function returning `relative_score`, `percentile` and actionable text `insights`
-- [ ] Compute historical average of `overall_score` and `highlight_pct` to feed insights text
+- [x] Implement `get_all_results()` from DB to pull past analysis dicts
+- [x] Write `compute_benchmark()` function returning `relative_score`, `percentile` and actionable text `insights`
+- [x] Compute historical average of `overall_score` and `highlight_pct` to feed insights text
 
 ### 🔄 Phase 2 Git Sync (Hour 14)
 - [ ] Wait for Yash to finish syncing
