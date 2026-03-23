@@ -35,14 +35,14 @@
 ## 🟡 Phase 2: Live APIs & Suggestion UI (Hours 8-14)
 
 ### Component Wire-ups
-- [ ] Ensure `AnalysisResult` context is correctly fed to the timeline instead of mocks.
-- [ ] Build **`HeartbeatOverlay.jsx`**: Transparent `AreaChart` using indigo for Audio and Cyan for Video plotting over time. Mount absolute over the heatmap.
-- [ ] Add flatline highlighting red backgrounds when data shows `< 0.2`.
+- [x] Ensure `AnalysisResult` context is correctly fed to the timeline instead of mocks.
+- [x] Build **`HeartbeatOverlay.jsx`**: Transparent `AreaChart` using indigo for Audio and Cyan for Video plotting over time. Mount absolute over the heatmap.
+- [x] Add flatline highlighting red backgrounds when data shows `< 0.2`.
 
 ### Actionable Cards
-- [ ] Build **`RecommendationCards.jsx`**: Map the `recommendations[]` array. Apply border `border-l-4` styles (`critical` = red, `info` = blue, `warning` = yellow).
-- [ ] Apply framer-motion `whileHover={{ scale: 1.02 }}`
-- [ ] Wire up click event `onClick={() => onSeek(rec.timestamp)}` that forces VideoPlayer to skip to the error.
+- [x] Build **`RecommendationCards.jsx`**: Map the `recommendations[]` array. Apply border `border-l-4` styles (`critical` = red, `info` = blue, `warning` = yellow).
+- [x] Apply framer-motion `whileHover={{ scale: 1.02 }}`
+- [x] Wire up click event `onClick={() => onSeek(rec.timestamp)}` that forces VideoPlayer to skip to the error.
 
 ### 🔄 Phase 2 Git Sync (Hour 14)
 - [ ] Wait for Stavan to merge first.

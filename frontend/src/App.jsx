@@ -41,10 +41,12 @@ import VideoPlayer from "./components/VideoPlayer";
 import TimelineHeatmap from "./components/TimelineHeatmap";
 import ScoreOverview from "./components/ScoreOverview";
 
-// Phase 2/3 components — will be built later
-// import HeartbeatOverlay from "./components/HeartbeatOverlay";
+// Phase 2 components
+import HeartbeatOverlay from "./components/HeartbeatOverlay";
+import RecommendationCards from "./components/RecommendationCards";
+
+// Phase 3 components — will be built later
 // import TrafficLightView from "./components/TrafficLightView";
-// import RecommendationCards from "./components/RecommendationCards";
 // import DrillDownPanel from "./components/DrillDownPanel";
 // import ContentVitalsDashboard from "./components/ContentVitalsDashboard";
 // import CoachPanel from "./components/CoachPanel";
@@ -228,15 +230,22 @@ function App() {
                 ))}
               </div>
 
-              {/* Row 2: Timeline */}
+              {/* Row 2: Timeline + Heartbeat */}
               {viewMode === "heatmap" && (
-                <TimelineHeatmap
-                  attentionFrames={analysisResult.attention_frames || []}
-                  duration={analysisResult.duration}
-                  currentTime={currentTime}
-                  onSeek={handleSeek}
-                  recommendations={analysisResult.recommendations || []}
-                />
+                <>
+                  <TimelineHeatmap
+                    attentionFrames={analysisResult.attention_frames || []}
+                    duration={analysisResult.duration}
+                    currentTime={currentTime}
+                    onSeek={handleSeek}
+                    recommendations={analysisResult.recommendations || []}
+                  />
+                  <HeartbeatOverlay
+                    attentionFrames={analysisResult.attention_frames || []}
+                    duration={analysisResult.duration}
+                    currentTime={currentTime}
+                  />
+                </>
               )}
 
               {viewMode === "traffic_light" && (
@@ -253,71 +262,12 @@ function App() {
                 </div>
               )}
 
-              {/* Row 3: Recommendations + Drill Down (Phase 2 placeholders) */}
+              {/* Row 3: Recommendations + Drill Down */}
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-                <div className="glass-card p-5">
-                  <h3 className="text-sm font-semibold text-[#e4e4e7] mb-3 flex items-center gap-2">
-                    💡 Recommendations
-                  </h3>
-                  {analysisResult.recommendations?.length > 0 ? (
-                    <div className="space-y-3">
-                      {analysisResult.recommendations.map((rec, i) => (
-                        <motion.div
-                          key={i}
-                          initial={{ opacity: 0, x: -10 }}
-                          animate={{ opacity: 1, x: 0 }}
-                          transition={{ delay: i * 0.1 }}
-                          onClick={() => handleSeek(rec.timestamp)}
-                          className={`p-3 rounded-lg border cursor-pointer transition-all hover:bg-surface-hover ${
-                            rec.type === "strength"
-                              ? "border-l-4 border-l-green-500 border-border"
-                              : rec.severity === "critical"
-                              ? "border-l-4 border-l-red-500 border-border"
-                              : "border-l-4 border-l-yellow-500 border-border"
-                          }`}
-                        >
-                          <div className="flex items-center justify-between mb-1">
-                            <span className="text-xs font-mono text-[#a1a1aa]">
-                              {Math.floor(rec.timestamp / 60)}:
-                              {Math.floor(rec.timestamp % 60)
-                                .toString()
-                                .padStart(2, "0")}
-                              {rec.end_timestamp !== rec.timestamp &&
-                                ` – ${Math.floor(rec.end_timestamp / 60)}:${Math.floor(
-                                  rec.end_timestamp % 60
-                                )
-                                  .toString()
-                                  .padStart(2, "0")}`}
-                            </span>
-                            <span
-                              className={`text-[10px] px-2 py-0.5 rounded-full font-medium ${
-                                rec.type === "strength"
-                                  ? "bg-green-500/15 text-green-400"
-                                  : rec.severity === "critical"
-                                  ? "bg-red-500/15 text-red-400"
-                                  : "bg-yellow-500/15 text-yellow-400"
-                              }`}
-                            >
-                              {rec.type === "strength"
-                                ? "⭐ Strength"
-                                : rec.severity}
-                            </span>
-                          </div>
-                          <p className="text-sm font-medium text-[#e4e4e7]">
-                            {rec.title}
-                          </p>
-                          <p className="text-xs text-[#a1a1aa] mt-1">
-                            {rec.suggestion}
-                          </p>
-                        </motion.div>
-                      ))}
-                    </div>
-                  ) : (
-                    <p className="text-sm text-[#a1a1aa]">
-                      No recommendations available.
-                    </p>
-                  )}
-                </div>
+                <RecommendationCards
+                  recommendations={analysisResult.recommendations || []}
+                  onSeek={handleSeek}
+                />
 
                 {/* Drill-Down Panel Placeholder */}
                 <div className="glass-card p-5">
