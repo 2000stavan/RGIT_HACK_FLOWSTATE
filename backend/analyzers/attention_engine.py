@@ -147,7 +147,7 @@ def compute_heartbeat_zones(attention_frames: list[AttentionFrame]) -> list[dict
     return zones
 
 
-# ─── Phase 3: Content Smells (TODO) ───
+# ─── Phase 3: Content Smells ───
 
 def detect_content_smells(
     attention_frames: list[AttentionFrame],
@@ -155,15 +155,101 @@ def detect_content_smells(
     visual_frames: list[VisualFrame],
 ) -> list[AttentionFrame]:
     """
-    Post-process: scan for named patterns and add to content_smells[]:
-    - "static_frame": motion < 0.05 for 10+ sec
-    - "monotone_valley": pitch_var < 10 Hz for 8+ sec
-    - "pacing_stall": no scene_change for 15+ sec
-    - "energy_mismatch": audio/visual diverge > 0.5
-    - "silent_dead_zone": silence for 5+ sec
-    - "opening_weak": first 3 sec excitement < 40
-
-    TODO (Stavan): Implement in Phase 3
-    See implement-stavan.md Step 3.2
+    Post-process: scan for named patterns and add to content_smells[].
+    Also sets mismatch=True for energy_mismatch frames.
     """
-    pass
+    n = min(len(attention_frames), len(audio_frames), len(visual_frames))
+    if n == 0:
+        return attention_frames
+
+    # --- 1. static_frame: motion < 0.05 for 10+ consecutive sec ---
+    streak = 0
+    for i in range(n):
+        if visual_frames[i].motion_density < 0.05:
+            streak += 1
+        else:
+            if streak >= 10:
+                for j in range(i - streak, i):
+                    if "static_frame" not in attention_frames[j].content_smells:
+                        attention_frames[j].content_smells.append("static_frame")
+            streak = 0
+    if streak >= 10:
+        for j in range(n - streak, n):
+            if "static_frame" not in attention_frames[j].content_smells:
+                attention_frames[j].content_smells.append("static_frame")
+
+    # --- 2. monotone_valley: pitch_var < 10 Hz for 8+ consecutive sec ---
+    streak = 0
+    for i in range(n):
+        if audio_frames[i].pitch_var < 10:
+            streak += 1
+        else:
+            if streak >= 8:
+                for j in range(i - streak, i):
+                    if "monotone_valley" not in attention_frames[j].content_smells:
+                        attention_frames[j].content_smells.append("monotone_valley")
+            streak = 0
+    if streak >= 8:
+        for j in range(n - streak, n):
+            if "monotone_valley" not in attention_frames[j].content_smells:
+                attention_frames[j].content_smells.append("monotone_valley")
+
+    # --- 3. pacing_stall: no scene_change for 15+ consecutive sec ---
+    streak = 0
+    for i in range(n):
+        if not visual_frames[i].scene_change:
+            streak += 1
+        else:
+            if streak >= 15:
+                for j in range(i - streak, i):
+                    if "pacing_stall" not in attention_frames[j].content_smells:
+                        attention_frames[j].content_smells.append("pacing_stall")
+            streak = 0
+    if streak >= 15:
+        for j in range(n - streak, n):
+            if "pacing_stall" not in attention_frames[j].content_smells:
+                attention_frames[j].content_smells.append("pacing_stall")
+
+    # --- 4. energy_mismatch: audio/visual diverge > 0.5 for 3+ sec ---
+    streak = 0
+    for i in range(n):
+        if abs(attention_frames[i].audio_pulse - attention_frames[i].visual_pulse) > 0.5:
+            streak += 1
+        else:
+            if streak >= 3:
+                for j in range(i - streak, i):
+                    if "energy_mismatch" not in attention_frames[j].content_smells:
+                        attention_frames[j].content_smells.append("energy_mismatch")
+                    attention_frames[j].mismatch = True
+            streak = 0
+    if streak >= 3:
+        for j in range(n - streak, n):
+            if "energy_mismatch" not in attention_frames[j].content_smells:
+                attention_frames[j].content_smells.append("energy_mismatch")
+            attention_frames[j].mismatch = True
+
+    # --- 5. silent_dead_zone: is_silence for 5+ consecutive sec ---
+    streak = 0
+    for i in range(n):
+        if audio_frames[i].is_silence:
+            streak += 1
+        else:
+            if streak >= 5:
+                for j in range(i - streak, i):
+                    if "silent_dead_zone" not in attention_frames[j].content_smells:
+                        attention_frames[j].content_smells.append("silent_dead_zone")
+            streak = 0
+    if streak >= 5:
+        for j in range(n - streak, n):
+            if "silent_dead_zone" not in attention_frames[j].content_smells:
+                attention_frames[j].content_smells.append("silent_dead_zone")
+
+    # --- 6. opening_weak: first 3 sec excitement < 40 ---
+    if n >= 3:
+        avg_opening = sum(attention_frames[i].excitement_index for i in range(3)) / 3
+        if avg_opening < 40:
+            for i in range(min(3, n)):
+                if "opening_weak" not in attention_frames[i].content_smells:
+                    attention_frames[i].content_smells.append("opening_weak")
+
+    return attention_frames

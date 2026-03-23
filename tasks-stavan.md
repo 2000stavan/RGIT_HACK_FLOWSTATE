@@ -56,17 +56,17 @@
 ## 🟢 Phase 3: Advanced Smells & AI Coach (Hours 14-20)
 
 ### Content Smell Catalog & Mismatches
-- [ ] Code `Engagement Mismatch Detector` -> flag moments when audio vs visual difference is `> 0.5`.
-- [ ] Wire up rules for `static_frame`, `monotone_valley`, `pacing_stall`, `silent_dead_zone`, `opening_weak`.
-- [ ] Add string labels to `content_smells[]` list inside `AttentionFrame`.
+- [x] Code `Engagement Mismatch Detector` -> flag moments when audio vs visual difference is `> 0.5`.
+- [x] Wire up rules for `static_frame`, `monotone_valley`, `pacing_stall`, `silent_dead_zone`, `opening_weak`.
+- [x] Add string labels to `content_smells[]` list inside `AttentionFrame`.
 
 ### Strengths & AI Coach
-- [ ] Write `find_strengths()` (Top 20% scores) -> `type="strength"` recommendations
-- [ ] Write `suggest_restructure()` (Absolute Peak score) -> "What if you opened with this?"
-- [ ] Hook up Gemini API `google-generativeai`. Send recommendation list + insights to secure prompt for natural language context. Connect to `POST /api/coach/{video_id}`
+- [x] Write `find_strengths()` (Top 20% scores) -> `type="strength"` recommendations
+- [x] Write `suggest_restructure()` (Absolute Peak score) -> "What if you opened with this?"
+- [x] Hook up Gemini API `google-generativeai`. Send recommendation list + insights to secure prompt for natural language context. Connect to `POST /api/coach/{video_id}`
 
 ### Top Up API Endpoints
-- [ ] Import and expose Piyush's `benchmark`, `momentum`, `retention` functions to the 12 endpoints.
+- [x] Import and expose Piyush's `benchmark`, `momentum`, `retention` functions to the 12 endpoints.
 
 ### 🔄 Phase 3 Git Sync (Hour 20)
 - [ ] Wait for Yash and Piyush to merge first.
