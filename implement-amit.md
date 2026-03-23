@@ -123,13 +123,16 @@ Highlight glow: #6366f1/20 (accent with 20% opacity)
 
 ### Step 1.1 — Vite + React + Tailwind Scaffold (Hour 0-2)
 
+> **✅ THIS STEP IS ALREADY DONE FOR YOU!**
+> The project has been fully scaffolded with Vite, React, Tailwind, and all required packages (Recharts, react-player, wavesurfer.js, framer-motion, lucide-react, axios).
+> `App.jsx`, `main.jsx`, `index.css`, `index.html`, `tailwind.config.js`, and `vite.config.js` are already created.
+> `api.js` is also fully created with all 12 API endpoints.
+
 ```bash
+# You just need to install and run:
 cd frontend
-npm create vite@latest ./ -- --template react
 npm install
-npm install -D tailwindcss@3 postcss autoprefixer
-npx tailwindcss init -p
-npm install recharts react-player wavesurfer.js @wavesurfer/react framer-motion lucide-react axios
+npm run dev
 ```
 
 **File: `tailwind.config.js`**

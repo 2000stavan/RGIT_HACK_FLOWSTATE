@@ -1,0 +1,87 @@
+"""
+═══════════════════════════════════════════════════════════════
+  attention_engine.py — Cross-Modal Attention Engine
+  OWNER: STAVAN (stavan/core)
+  DO NOT EDIT if you are not Stavan.
+═══════════════════════════════════════════════════════════════
+
+  This file handles:
+  - F7: Content Heartbeat Monitor (dual pulse zones)
+  - F8: Excitement Index (0-100 unified score)
+  - F9: Engagement Mismatch Detector
+  - F10: Content Smell Catalog (6 named patterns)
+  - F11: Auto-Segmentation (highlight vs dead_air)
+
+  Called by: main.py after audio + visual analysis
+  Input: list[AudioFrame] + list[VisualFrame]
+  Output: list[AttentionFrame]
+
+  See implement-stavan.md for exact build instructions.
+"""
+
+import numpy as np
+from models.schemas import AudioFrame, VisualFrame, AttentionFrame
+
+WEIGHTS = {
+    "audio_energy": 0.25,
+    "pitch_var": 0.15,
+    "speech_pace": 0.10,
+    "motion_density": 0.25,
+    "scene_changes": 0.15,
+    "visual_complexity": 0.10,
+}
+
+DEAD_AIR_THRESHOLD = 35
+
+
+def compute_attention(
+    audio_frames: list[AudioFrame],
+    visual_frames: list[VisualFrame],
+) -> list[AttentionFrame]:
+    """
+    Fuse audio + visual signals into per-second AttentionFrames.
+
+    For each second t:
+    1. excitement_index = weighted sum of audio + visual features × 100
+    2. segment_type = "dead_air" if score < 35 else "highlight"
+    3. audio_pulse = audio.energy
+    4. visual_pulse = visual.motion_density
+
+    TODO (Stavan): Implement in Phase 1
+    See implement-stavan.md Step 1.2
+    """
+    pass
+
+
+def detect_content_smells(
+    attention_frames: list[AttentionFrame],
+    audio_frames: list[AudioFrame],
+    visual_frames: list[VisualFrame],
+) -> list[AttentionFrame]:
+    """
+    Post-process: scan for named patterns and add to content_smells[]:
+    - "static_frame": motion < 0.05 for 10+ sec
+    - "monotone_valley": pitch_var < 10 Hz for 8+ sec
+    - "pacing_stall": no scene_change for 15+ sec
+    - "energy_mismatch": audio/visual diverge > 0.5
+    - "silent_dead_zone": silence for 5+ sec
+    - "opening_weak": first 3 sec excitement < 40
+
+    TODO (Stavan): Implement in Phase 3
+    See implement-stavan.md Step 3.2
+    """
+    pass
+
+
+def compute_heartbeat_zones(attention_frames: list[AttentionFrame]) -> list[dict]:
+    """
+    F7: Identify flatline and mismatch zones.
+    - Both pulses < 0.2 = "flatline"
+    - Pulses diverge > 0.5 = "mismatch"
+
+    Returns list of {"start", "end", "type"}
+
+    TODO (Stavan): Implement in Phase 2
+    See implement-stavan.md Step 2.1
+    """
+    pass

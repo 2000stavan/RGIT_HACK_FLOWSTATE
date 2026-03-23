@@ -102,7 +102,11 @@ class ComparisonResult(BaseModel):
 
 ### Step 1.1 — Project Scaffold (Hour 0-2)
 
-**Create the FastAPI application with all routes and file handling.**
+> **✅ THIS STEP IS ALREADY DONE FOR YOU!**
+> The `main.py` skeleton with all 12 routes, `schemas.py`, and `requirements.txt` have been pre-created.
+> Please review `backend/main.py` and `backend/models/schemas.py`.
+
+**Fill out the TODOs in the FastAPI application setup.**
 
 **File: `backend/main.py`**
 ```python

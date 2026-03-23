@@ -32,7 +32,7 @@ The AudioFrame schema is:
   timestamp: float, energy: float (0-1), pitch_mean: float, pitch_var: float,
   speech_pace: float, is_silence: bool, transcript: str = "", semantic_novelty: float = 0.0
 
-Begin building backend/analyzers/audio_analyzer.py now. Follow implement-yash.md Phase 1 exactly.
+The file `backend/analyzers/audio_analyzer.py` has already been created for you with function stubs and TODOs. Open it, read it, and fill out the code! Follow implement-yash.md Phase 1 exactly.
 ```
 
 ---
@@ -66,7 +66,7 @@ The VisualFrame schema is:
   timestamp: float, motion_density: float (0-1), scene_change: bool,
   visual_complexity: float (0-1), dominant_color: str = ""
 
-Begin building backend/analyzers/visual_analyzer.py now. Follow implement-piyush.md Phase 1 exactly.
+The file `backend/analyzers/visual_analyzer.py` has already been created for you with function stubs and TODOs. Open it, read it, and fill out the code! Follow implement-piyush.md Phase 1 exactly.
 ```
 
 ---
@@ -91,15 +91,15 @@ Tech stack: Vite 5 + React 18 + Tailwind CSS 3.4 + Recharts + react-player + wav
 Design: Dark mode premium (bg: #0f0f14, surface: #1a1a24, accent: #6366f1). Font: Inter.
 
 Start with Phase 1 (Hours 0-8):
-1. Scaffold Vite + React + Tailwind
+1. Scaffold Vite + React + Tailwind (✅ ALREADY DONE FOR YOU)
 2. Build UploadZone.jsx (drag-and-drop video upload)
 3. Build VideoPlayer.jsx (synced playback with react-player)
 4. Build TimelineHeatmap.jsx (color-coded engagement bar)
-5. Build api.js (all 12 API endpoint functions)
+5. Build api.js (✅ ALREADY DONE FOR YOU — 12 endpoints ready)
 
 The backend runs at http://localhost:8000. Upload endpoint: POST /api/analyze (multipart form data).
 
-Begin scaffolding the frontend now. Follow implement-amit.md Phase 1 exactly.
+The frontend scaffold and all configuration files (Vite, Tailwind) are already created for you in the frontend/ folder! Open `frontend/src/App.jsx` and start building the components. Follow implement-amit.md Phase 1 exactly.
 ```
 
 ---
@@ -123,9 +123,9 @@ Read the following files from the repo:
 3. techstack.md — packages and versions
 4. git-structure.md — git workflow (I push THIRD at every sync)
 
-Start with Phase 1: Create project scaffold, schemas.py, FastAPI routes, and the attention engine with Excitement Index scoring.
+Start with Phase 1: The FastAPI scaffold (main.py), schemas.py, and requirements.txt are already created for you! Open them, review the TODO markers, and start implementing Phase 1 features.
 
-Begin building now. Follow implement-stavan.md Phase 1 exactly.
+The file structure is already set up. Do not create new files unless absolutely necessary. Follow implement-stavan.md Phase 1 exactly.
 ```
 
 ---
