@@ -31,18 +31,18 @@
 ## 🟡 Phase 2: Whisper + Semantic Analysis (Hours 8-14)
 
 ### Speech-to-Text Pipeline
-- [ ] Load Whisper `"base"` model via caching function
-- [ ] Call `whisper.transcribe(word_timestamps=True)`
-- [ ] Map exact word timestamps to their corresponding 1-second buckets
-- [ ] Calculate `speech_pace` (words per second) 
-- [ ] Update `AudioFrame.speech_pace` and `transcript` in existing features
+- [x] Load Whisper `"base"` model via caching function
+- [x] Call `whisper.transcribe(word_timestamps=True)`
+- [x] Map exact word timestamps to their corresponding 1-second buckets
+- [x] Calculate `speech_pace` (words per second) 
+- [x] Update `AudioFrame.speech_pace` and `transcript` in existing features
 
 ### Semantic Repetition Detection (F2)
-- [ ] Import and load `sentence-transformers` `"all-MiniLM-L6-v2"` model
-- [ ] Group per-second transcripts into 5-second sliding windows
-- [ ] Generate vector embeddings for the text chunks
-- [ ] Compute cosine similarity between consecutive windows
-- [ ] Assign `semantic_novelty = 1.0 - max(0, similarity)` to frames
+- [x] Import and load `sentence-transformers` `"all-MiniLM-L6-v2"` model
+- [x] Group per-second transcripts into 5-second sliding windows
+- [x] Generate vector embeddings for the text chunks
+- [x] Compute cosine similarity between consecutive windows
+- [x] Assign `semantic_novelty = 1.0 - max(0, similarity)` to frames
 
 ### 🔄 Phase 2 Git Sync (Hour 14)
 - [ ] `git pull origin main --rebase`
