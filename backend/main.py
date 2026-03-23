@@ -29,11 +29,12 @@ from models.schemas import (
     AudioFrame, VisualFrame, AttentionFrame,
     Recommendation, AnalysisResult, ComparisonResult,
 )
-from analyzers.attention_engine import compute_attention, compute_heartbeat_zones
-from recommender.recommender import generate_recommendations
-# Phase sync imports (uncomment when teammates merge):
-# from analyzers.audio_analyzer import analyze_audio
-# from analyzers.visual_analyzer import analyze_visual
+from analyzers.attention_engine import compute_attention, compute_heartbeat_zones, detect_content_smells
+from recommender.recommender import generate_recommendations, find_strengths, suggest_restructure, ai_coach_explain
+from analyzers.audio_analyzer import analyze_audio
+from analyzers.visual_analyzer import analyze_visual
+from db.database import init_db, save_result
+from analyzers.benchmarker import compute_benchmark, compute_momentum, predict_retention_curve
 
 # ─── App Setup ───
 
@@ -49,6 +50,13 @@ app.add_middleware(
 
 UPLOAD_DIR = "uploads"
 RESULTS_STORE = {}  # in-memory for hackathon: dict[str, AnalysisResult]
+
+
+@app.on_event("startup")
+def on_startup():
+    """Initialize database on app startup."""
+    os.makedirs(UPLOAD_DIR, exist_ok=True)
+    init_db()
 
 
 # ─── Helper: Extract audio from video ───
@@ -72,8 +80,9 @@ async def analyze_video(file: UploadFile = File(...)):
     2. Extract audio via FFmpeg
     3. Run audio + visual analyzers
     4. Fuse via attention engine
-    5. Generate recommendations
-    6. Build & store AnalysisResult
+    5. Detect content smells
+    6. Generate recommendations + strengths + restructure
+    7. Build & store AnalysisResult
     """
     # 1. Generate unique video ID and save uploaded file
     video_id = str(uuid.uuid4())
@@ -91,45 +100,33 @@ async def analyze_video(file: UploadFile = File(...)):
     except subprocess.CalledProcessError as e:
         raise HTTPException(status_code=500, detail=f"FFmpeg audio extraction failed: {e}")
 
-    # 3. Call Yash's audio analyzer and Piyush's visual analyzer
-    # TODO: Uncomment when teammates merge their code
-    # audio_frames = analyze_audio(audio_path)
-    # visual_frames = analyze_visual(video_path)
+    # 3. Call Yash's audio analyzer and Piyush's visual analyzer (LIVE)
+    audio_frames = analyze_audio(audio_path)
+    visual_frames = analyze_visual(video_path)
 
-    # TEMPORARY: Generate placeholder frames so the pipeline can be tested
-    # This will be replaced with real analyzer calls after Phase 1 git sync
-    import math
-    duration = _get_video_duration(video_path)
-    num_seconds = int(math.ceil(duration)) if duration > 0 else 10
-
-    audio_frames = [
-        AudioFrame(
-            timestamp=float(t),
-            energy=0.5,
-            pitch_mean=150.0,
-            pitch_var=20.0,
-            speech_pace=2.0,
-            is_silence=False,
-        )
-        for t in range(num_seconds)
-    ]
-    visual_frames = [
-        VisualFrame(
-            timestamp=float(t),
-            motion_density=0.3,
-            scene_change=(t % 5 == 0),
-            visual_complexity=0.4,
-        )
-        for t in range(num_seconds)
-    ]
+    # Get duration from the actual frames
+    duration = max(
+        audio_frames[-1].timestamp if audio_frames else 0,
+        visual_frames[-1].timestamp if visual_frames else 0,
+    ) + 1.0
 
     # 4. Fuse into attention frames (LIVE — Stavan's engine)
     attention_frames = compute_attention(audio_frames, visual_frames)
 
+    # 4b. Post-process: detect content smells (Phase 3)
+    attention_frames = detect_content_smells(attention_frames, audio_frames, visual_frames) or attention_frames
+
     # 5. Generate recommendations (LIVE — Phase 2)
     recommendations = generate_recommendations(attention_frames, audio_frames, visual_frames)
 
-    # 5b. Compute heartbeat zones (LIVE — Phase 2)
+    # 5b. Add strengths + restructure suggestions (Phase 3)
+    strengths = find_strengths(attention_frames)
+    recommendations.extend(strengths)
+    restructure = suggest_restructure(attention_frames)
+    if restructure:
+        recommendations.append(restructure)
+
+    # 5c. Compute heartbeat zones (LIVE — Phase 2)
     heartbeat_zones = compute_heartbeat_zones(attention_frames)
 
     # 6. Compute summary stats and build result
@@ -147,11 +144,25 @@ async def analyze_video(file: UploadFile = File(...)):
         attention_frames=attention_frames,
         recommendations=recommendations,
         overall_score=overall_score,
-        highlight_percentage=round((highlight_count / total) * 100, 1),
-        dead_air_percentage=round(((total - highlight_count) / total) * 100, 1),
+        highlight_percentage=round(float(highlight_count / total) * 100, 1),
+        dead_air_percentage=round(float((total - highlight_count) / total) * 100, 1),
     )
 
     RESULTS_STORE[video_id] = result
+
+    # 7. Persist to SQLite for benchmarking
+    try:
+        save_result(video_id, {
+            "filename": file.filename, "duration": duration,
+            "overall_score": overall_score,
+            "highlight_percentage": result.highlight_percentage,
+            "dead_air_percentage": result.dead_air_percentage,
+            "audio_frames": audio_frames, "visual_frames": visual_frames,
+            "attention_frames": attention_frames, "recommendations": recommendations,
+        })
+    except Exception:
+        pass  # Don't fail the request if DB save fails
+
     return result
 
 
@@ -197,34 +208,49 @@ async def get_recommendations(video_id: str):
     return RESULTS_STORE[video_id].recommendations
 
 
-# ─── Phase 3 Endpoints (Nice-to-Have) ───
+# ─── Phase 3 Endpoints ───
 
 @app.post("/api/coach/{video_id}")
 async def coach(video_id: str):
     """F19: AI Video Coach — send analysis to Gemini for coaching narrative."""
-    # TODO (Stavan): Call recommender.ai_coach_explain()
-    pass
+    if video_id not in RESULTS_STORE:
+        raise HTTPException(status_code=404, detail="Video not found")
+
+    result = RESULTS_STORE[video_id]
+    summary = {
+        "overall_score": result.overall_score,
+        "highlight_percentage": result.highlight_percentage,
+        "dead_air_percentage": result.dead_air_percentage,
+        "duration": result.duration,
+    }
+    return ai_coach_explain(result.recommendations, summary)
 
 
 @app.get("/api/benchmark/{video_id}")
 async def benchmark(video_id: str):
     """F20: Historical benchmarking — compare against past videos."""
-    # TODO (Stavan): Call benchmarker.compute_benchmark()
-    pass
+    if video_id not in RESULTS_STORE:
+        raise HTTPException(status_code=404, detail="Video not found")
+    result = RESULTS_STORE[video_id]
+    return compute_benchmark(result.dict())
 
 
 @app.get("/api/momentum/{video_id}")
 async def momentum(video_id: str):
     """F22: Momentum tracker — actual vs expected pace."""
-    # TODO (Stavan): Call benchmarker.compute_momentum()
-    pass
+    if video_id not in RESULTS_STORE:
+        raise HTTPException(status_code=404, detail="Video not found")
+    result = RESULTS_STORE[video_id]
+    return compute_momentum(result.attention_frames)
 
 
 @app.get("/api/retention/{video_id}")
 async def retention(video_id: str):
     """F23: Predictive retention curve."""
-    # TODO (Stavan): Call benchmarker.predict_retention_curve()
-    pass
+    if video_id not in RESULTS_STORE:
+        raise HTTPException(status_code=404, detail="Video not found")
+    result = RESULTS_STORE[video_id]
+    return predict_retention_curve(result.attention_frames)
 
 
 @app.post("/api/ab-test")
