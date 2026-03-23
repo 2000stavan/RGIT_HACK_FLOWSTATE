@@ -14,13 +14,13 @@
 - [x] `api.js` endpoints map
 
 ### Core View Switching
-- [ ] Setup state checks in `App.jsx` to swap between `Upload`, `Analysis`, and `Compare` modes
+- [x] Setup state checks in `App.jsx` to swap between `Upload`, `Analysis`, and `Compare` modes
 
 ### Components
-- [ ] Build **`UploadZone.jsx`**: simple drop container using standard HTML5 Drag/Drop or `react-dropzone`
-- [ ] Add spinner / analyzing CSS state while waiting on the `analyzeVideo(file)` promise resolving.
-- [ ] Build **`VideoPlayer.jsx`**: use `react-player`. Wire up timestamp syncing `onProgress` -> `setCurrentTime()`. Allow `seekTo` prop parsing wrapper.
-- [ ] Build **`TimelineHeatmap.jsx`**: 1D bar chart plotting `excitement_index`. Pass `currentTime` to show white scrub-marker line.
+- [x] Build **`UploadZone.jsx`**: simple drop container using standard HTML5 Drag/Drop or `react-dropzone`
+- [x] Add spinner / analyzing CSS state while waiting on the `analyzeVideo(file)` promise resolving.
+- [x] Build **`VideoPlayer.jsx`**: use `react-player`. Wire up timestamp syncing `onProgress` -> `setCurrentTime()`. Allow `seekTo` prop parsing wrapper.
+- [x] Build **`TimelineHeatmap.jsx`**: 1D bar chart plotting `excitement_index`. Pass `currentTime` to show white scrub-marker line.
 
 ### 🔄 Phase 1 Git Sync (Hour 8)
 - [ ] Wait for Stavan to merge first.
