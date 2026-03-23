@@ -60,12 +60,12 @@
 ## 🟢 Phase 3: Content DNA + Momentum (Hours 14-20)
 
 ### Content DNA Profiling
-- [ ] Calculate simple arrays representing average motion, pacing rhythm (average seconds between cuts), and excitement variance.
-- [ ] Implement `compare_dna(dna_a, dna_b)` logic for side-by-side DNA matching.
+- [x] Calculate simple arrays representing average motion, pacing rhythm (average seconds between cuts), and excitement variance.
+- [x] Implement `compare_dna(dna_a, dna_b)` logic for side-by-side DNA matching.
 
 ### Predictive Models
-- [ ] **Momentum Tracker**: Implement cricket-style run-rate curve vs. historical average (`actual_pace`, `expected_pace`, `status: ahead/behind`).
-- [ ] **Retention Curve**: Implement simulated retention decay. Drops 0.1%/sec in green zones, 0.5%/sec in yellow zones, 2.0%/sec in dead_air red zones. Return array.
+- [x] **Momentum Tracker**: Implement cricket-style run-rate curve vs. historical average (`actual_pace`, `expected_pace`, `status: ahead/behind`).
+- [x] **Retention Curve**: Implement simulated retention decay. Drops 0.1%/sec in green zones, 0.5%/sec in yellow zones, 2.0%/sec in dead_air red zones. Return array.
 
 ### 🔄 Phase 3 Git Sync (Hour 20)
 - [ ] Wait for Yash to finish syncing
