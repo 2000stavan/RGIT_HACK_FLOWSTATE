@@ -29,11 +29,11 @@ from models.schemas import (
     AudioFrame, VisualFrame, AttentionFrame,
     Recommendation, AnalysisResult, ComparisonResult,
 )
-from analyzers.attention_engine import compute_attention
-# Phase 2+ imports (uncomment when teammates merge):
+from analyzers.attention_engine import compute_attention, compute_heartbeat_zones
+from recommender.recommender import generate_recommendations
+# Phase sync imports (uncomment when teammates merge):
 # from analyzers.audio_analyzer import analyze_audio
 # from analyzers.visual_analyzer import analyze_visual
-# from recommender.recommender import generate_recommendations
 
 # ─── App Setup ───
 
@@ -126,10 +126,11 @@ async def analyze_video(file: UploadFile = File(...)):
     # 4. Fuse into attention frames (LIVE — Stavan's engine)
     attention_frames = compute_attention(audio_frames, visual_frames)
 
-    # 5. Generate recommendations
-    # TODO: Uncomment when Phase 2 is implemented
-    # recommendations = generate_recommendations(attention_frames, audio_frames, visual_frames)
-    recommendations = []  # Placeholder until Phase 2
+    # 5. Generate recommendations (LIVE — Phase 2)
+    recommendations = generate_recommendations(attention_frames, audio_frames, visual_frames)
+
+    # 5b. Compute heartbeat zones (LIVE — Phase 2)
+    heartbeat_zones = compute_heartbeat_zones(attention_frames)
 
     # 6. Compute summary stats and build result
     scores = [af.excitement_index for af in attention_frames]
