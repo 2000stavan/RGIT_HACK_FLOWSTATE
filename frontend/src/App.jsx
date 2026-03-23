@@ -1,6 +1,6 @@
 /**
  * ═══════════════════════════════════════════════════════
- *   App.jsx — Main Application (Phase 3 Complete)
+ *   App.jsx — Main Application (Phase 4 — Polish)
  *   OWNER: AMIT (amit/frontend)
  *   DO NOT EDIT if you are not Amit.
  * ═══════════════════════════════════════════════════════
@@ -18,6 +18,8 @@ import {
   Activity,
   Mic,
   Search,
+  Menu,
+  X,
 } from "lucide-react";
 
 // Phase 1 components
@@ -41,6 +43,9 @@ import RetentionCurve from "./components/RetentionCurve";
 import ABTestPanel from "./components/ABTestPanel";
 import ViralAnalyzer from "./components/ViralAnalyzer";
 import AutoEditPanel from "./components/AutoEditPanel";
+
+// Phase 4 components
+import ErrorBoundary from "./components/ErrorBoundary";
 
 const NAV_ITEMS = [
   { key: "upload", label: "Upload", icon: UploadIcon },
@@ -68,6 +73,9 @@ function App() {
   const [drillDownOpen, setDrillDownOpen] = useState(false);
   const [coachOpen, setCoachOpen] = useState(false);
 
+  // Phase 4 state
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
+
   const handleAnalysisComplete = useCallback((result) => {
     setAnalysisResult(result);
     setActiveView("analysis");
@@ -90,6 +98,7 @@ function App() {
   const handleNavClick = (key) => {
     if (key === "analysis" && !analysisResult) return;
     setActiveView(key);
+    setMobileNavOpen(false);
   };
 
   // Current frame data for drill-down
@@ -102,7 +111,7 @@ function App() {
     <div className="min-h-screen bg-bg text-white">
       {/* ═══ HEADER ═══ */}
       <header className="border-b border-border/50 backdrop-blur-md bg-bg/80 sticky top-0 z-50">
-        <div className="max-w-[1440px] mx-auto px-6 py-3 flex items-center justify-between">
+        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 py-3 flex items-center justify-between">
           {/* Logo */}
           <div className="flex items-center gap-3">
             <div className="w-8 h-8 rounded-lg bg-accent/20 flex items-center justify-center">
@@ -114,8 +123,8 @@ function App() {
             </h1>
           </div>
 
-          {/* Nav */}
-          <nav className="flex items-center gap-1">
+          {/* Desktop Nav */}
+          <nav className="hidden md:flex items-center gap-1">
             {NAV_ITEMS.map(({ key, label, icon: Icon }) => {
               const isActive = activeView === key;
               const isDisabled = key === "analysis" && !analysisResult;
@@ -139,6 +148,14 @@ function App() {
             })}
           </nav>
 
+          {/* Mobile menu toggle */}
+          <button
+            onClick={() => setMobileNavOpen(!mobileNavOpen)}
+            className="md:hidden flex items-center justify-center w-8 h-8 rounded-lg text-[#a1a1aa] hover:text-accent hover:bg-surface-hover transition-all"
+          >
+            {mobileNavOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+          </button>
+
           {/* Right: Score badge + action buttons */}
           <div className="flex items-center gap-2">
             {/* Coach button */}
@@ -147,10 +164,10 @@ function App() {
                 initial={{ opacity: 0, scale: 0.8 }}
                 animate={{ opacity: 1, scale: 1 }}
                 onClick={() => setCoachOpen(true)}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-surface border border-border text-[#a1a1aa] hover:text-accent hover:border-accent/30 transition-all"
+                className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-surface border border-border text-[#a1a1aa] hover:text-accent hover:border-accent/30 transition-all"
               >
                 <Mic className="w-3.5 h-3.5" />
-                Coach
+                <span className="hidden lg:inline">Coach</span>
               </motion.button>
             )}
 
@@ -160,10 +177,10 @@ function App() {
                 initial={{ opacity: 0, scale: 0.8 }}
                 animate={{ opacity: 1, scale: 1 }}
                 onClick={() => setDrillDownOpen(!drillDownOpen)}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-surface border border-border text-[#a1a1aa] hover:text-accent hover:border-accent/30 transition-all"
+                className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-surface border border-border text-[#a1a1aa] hover:text-accent hover:border-accent/30 transition-all"
               >
                 <Search className="w-3.5 h-3.5" />
-                Drill Down
+                <span className="hidden lg:inline">Drill Down</span>
               </motion.button>
             )}
 
@@ -194,8 +211,64 @@ function App() {
         </div>
       </header>
 
+      {/* ═══ MOBILE NAV DROPDOWN ═══ */}
+      <AnimatePresence>
+        {mobileNavOpen && (
+          <motion.div
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: "auto", opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            transition={{ duration: 0.2 }}
+            className="md:hidden overflow-hidden border-b border-border/50 bg-surface/95 backdrop-blur-lg sticky top-[57px] z-40"
+          >
+            <nav className="max-w-[1440px] mx-auto px-4 py-2 flex flex-col gap-1">
+              {NAV_ITEMS.map(({ key, label, icon: Icon }) => {
+                const isActive = activeView === key;
+                const isDisabled = key === "analysis" && !analysisResult;
+                return (
+                  <button
+                    key={key}
+                    onClick={() => handleNavClick(key)}
+                    disabled={isDisabled}
+                    className={`flex items-center gap-2 px-3 py-2.5 rounded-lg text-sm font-medium transition-all ${
+                      isActive
+                        ? "bg-accent/15 text-accent"
+                        : isDisabled
+                        ? "text-[#2a2a3a] cursor-not-allowed"
+                        : "text-[#a1a1aa] hover:text-[#e4e4e7] hover:bg-surface-hover"
+                    }`}
+                  >
+                    <Icon className="w-4 h-4" />
+                    {label}
+                  </button>
+                );
+              })}
+              {/* Mobile Coach + DrillDown */}
+              {analysisResult && (
+                <>
+                  <div className="border-t border-border/30 my-1" />
+                  <button
+                    onClick={() => { setCoachOpen(true); setMobileNavOpen(false); }}
+                    className="flex items-center gap-2 px-3 py-2.5 rounded-lg text-sm text-[#a1a1aa] hover:text-accent hover:bg-surface-hover transition-all"
+                  >
+                    <Mic className="w-4 h-4" /> AI Coach
+                  </button>
+                  <button
+                    onClick={() => { setDrillDownOpen(!drillDownOpen); setMobileNavOpen(false); }}
+                    className="flex items-center gap-2 px-3 py-2.5 rounded-lg text-sm text-[#a1a1aa] hover:text-accent hover:bg-surface-hover transition-all"
+                  >
+                    <Search className="w-4 h-4" /> Drill Down
+                  </button>
+                </>
+              )}
+            </nav>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
       {/* ═══ MAIN CONTENT ═══ */}
-      <main className="max-w-[1440px] mx-auto px-6 py-6">
+      <main className="max-w-[1440px] mx-auto px-4 sm:px-6 py-4 sm:py-6">
+        <ErrorBoundary fallbackTitle="Something went wrong rendering this view">
         <AnimatePresence mode="wait">
           {/* ─── UPLOAD VIEW ─── */}
           {activeView === "upload" && (
@@ -456,6 +529,7 @@ function App() {
             </motion.div>
           )}
         </AnimatePresence>
+        </ErrorBoundary>
       </main>
 
       {/* ═══ SLIDE-OUT PANELS ═══ */}

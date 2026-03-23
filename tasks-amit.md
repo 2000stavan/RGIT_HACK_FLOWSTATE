@@ -76,7 +76,7 @@
 
 ## 🎯 Phase 4: Polish & Review (Hours 20-24)
 
-- [ ] Add empty state handlers and graceful error boundaries (Failed Fetch).
-- [ ] Verify `index.css` colors look premium Bloomberg style on a standard Macbook screen. Add backdrop blurs.
-- [ ] Responsive design check (Mobile wrap/stack).
+- [x] Add empty state handlers and graceful error boundaries (Failed Fetch).
+- [x] Verify `index.css` colors look premium Bloomberg style on a standard Macbook screen. Add backdrop blurs.
+- [x] Responsive design check (Mobile wrap/stack).
 - [ ] **Final Git Sync (Hour 24)**

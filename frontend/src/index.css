@@ -3,7 +3,7 @@
 @tailwind utilities;
 
 /* ═══════════════════════════════════════════════════════
-   Hook Architect — Global Design System
+   Hook Architect — Global Design System (Phase 4 Polish)
    Dark Mode Premium (Bloomberg Terminal × Spotify Wrapped)
    ═══════════════════════════════════════════════════════ */
 
@@ -21,21 +21,29 @@
   --danger: #ef4444;
 }
 
+/* ─── BASE ─── */
 body {
   background-color: var(--bg);
   color: var(--text-primary);
   font-family: "Inter", sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  overflow-x: hidden;
 }
 
-/* Scrollbar */
+/* Selection */
+::selection {
+  background: var(--accent);
+  color: #fff;
+}
+
+/* ─── SCROLLBAR ─── */
 ::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  width: 5px;
+  height: 5px;
 }
 ::-webkit-scrollbar-track {
-  background: var(--bg);
+  background: transparent;
 }
 ::-webkit-scrollbar-thumb {
   background: var(--border);
@@ -45,20 +53,47 @@ body {
   background: var(--surface-hover);
 }
 
-/* Glassmorphic Card */
-.glass-card {
-  background: rgba(26, 26, 36, 0.8);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px solid var(--border);
-  border-radius: 12px;
+/* Custom scrollbar class for components */
+.custom-scrollbar::-webkit-scrollbar {
+  width: 4px;
+}
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: var(--border);
+  border-radius: 2px;
 }
 
-/* Upload zone dashed border */
+/* ─── GLASSMORPHIC CARD ─── */
+.glass-card {
+  background: rgba(26, 26, 36, 0.8);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+.glass-card:hover {
+  border-color: rgba(99, 102, 241, 0.15);
+}
+
+/* Premium glass card variant */
+.glass-card-premium {
+  background: linear-gradient(135deg, rgba(26, 26, 36, 0.9) 0%, rgba(15, 15, 20, 0.95) 100%);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(99, 102, 241, 0.1);
+  border-radius: 20px;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.03);
+}
+
+/* ─── UPLOAD ZONE ─── */
 .upload-zone {
   border: 2px dashed var(--border);
   border-radius: 16px;
   transition: all 0.3s ease;
+  cursor: pointer;
 }
 .upload-zone:hover,
 .upload-zone.drag-over {
@@ -67,10 +102,12 @@ body {
   background: rgba(99, 102, 241, 0.05);
 }
 
-/* Dead Air pulse animation */
+/* ─── ANIMATIONS ─── */
+
+/* Dead Air pulse */
 @keyframes dead-air-pulse {
   0%, 100% { opacity: 1; }
-  50% { opacity: 0.5; }
+  50% { opacity: 0.4; }
 }
 .dead-air-pulse {
   animation: dead-air-pulse 2s ease-in-out infinite;
@@ -96,31 +133,116 @@ body {
 /* Analyzing spinner */
 @keyframes analyzing-pulse {
   0%, 100% { transform: scale(1); opacity: 0.8; }
-  50% { transform: scale(1.1); opacity: 1; }
+  50% { transform: scale(1.05); opacity: 1; }
 }
 .analyzing-pulse {
   animation: analyzing-pulse 1.5s ease-in-out infinite;
 }
 
-/* Toast */
+/* Glow effect on accent items */
+@keyframes accent-glow {
+  0%, 100% { box-shadow: 0 0 8px var(--accent-glow); }
+  50% { box-shadow: 0 0 20px var(--accent-glow), 0 0 40px rgba(99, 102, 241, 0.1); }
+}
+.accent-glow {
+  animation: accent-glow 3s ease-in-out infinite;
+}
+
+/* Fade in up — for staggered lists */
+@keyframes fade-in-up {
+  0% { opacity: 0; transform: translateY(12px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+.fade-in-up {
+  animation: fade-in-up 0.4s ease-out forwards;
+}
+
+/* Slide in from right — for drawers */
+@keyframes slide-in-right {
+  0% { transform: translateX(100%); }
+  100% { transform: translateX(0); }
+}
+
+/* ─── TOAST ─── */
 .toast {
   position: fixed;
   bottom: 24px;
   right: 24px;
   z-index: 1000;
   padding: 12px 20px;
-  border-radius: 8px;
-  font-size: 14px;
+  border-radius: 12px;
+  font-size: 13px;
   font-weight: 500;
   box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+  backdrop-filter: blur(12px);
+  max-width: 360px;
 }
 .toast-error {
-  background: #991b1bdd;
+  background: rgba(153, 27, 27, 0.9);
   border: 1px solid #ef4444;
   color: #fecaca;
 }
 .toast-success {
-  background: #166534dd;
+  background: rgba(22, 101, 52, 0.9);
   border: 1px solid #22c55e;
   color: #bbf7d0;
+}
+.toast-info {
+  background: rgba(30, 58, 138, 0.9);
+  border: 1px solid #3b82f6;
+  color: #bfdbfe;
+}
+
+/* ─── RESPONSIVE UTILITIES ─── */
+
+/* Mobile: stack grids, reduce padding */
+@media (max-width: 768px) {
+  .glass-card {
+    border-radius: 12px;
+  }
+  .glass-card-premium {
+    border-radius: 14px;
+  }
+}
+
+/* Very small screens */
+@media (max-width: 480px) {
+  body {
+    font-size: 14px;
+  }
+}
+
+/* ─── UTILITY CLASSES ─── */
+
+/* Focus ring for accessibility */
+.focus-ring:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+
+/* Truncate multi-line */
+.line-clamp-2 {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* Hide scrollbar but keep functionality */
+.scrollbar-hide {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.scrollbar-hide::-webkit-scrollbar {
+  display: none;
+}
+
+/* Gradient text */
+.gradient-text {
+  background: linear-gradient(135deg, var(--accent) 0%, #a78bfa 50%, #06b6d4 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
 }
