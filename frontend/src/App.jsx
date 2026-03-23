@@ -1,27 +1,9 @@
 /**
  * ═══════════════════════════════════════════════════════
- *   App.jsx — Main Application
+ *   App.jsx — Main Application (Phase 3 Complete)
  *   OWNER: AMIT (amit/frontend)
  *   DO NOT EDIT if you are not Amit.
  * ═══════════════════════════════════════════════════════
- *
- *   STATE:
- *   - analysisResult: null | AnalysisResult
- *   - currentTime: number (synced between player and timeline)
- *   - viewMode: "heatmap" | "traffic_light" | "vitals"
- *   - videoUrl: null | string (blob URL of uploaded video)
- *   - activeView: "upload" | "analysis" | "compare" | "abtest" | "viral"
- *
- *   LAYOUT:
- *   ┌─────────────────────────────────────────────┐
- *   │  Header: "Hook Architect" + nav + score     │
- *   ├──────────────────────┬──────────────────────┤
- *   │  VideoPlayer         │  ScoreOverview       │
- *   ├──────────────────────┴──────────────────────┤
- *   │  TimelineHeatmap (full width)               │
- *   ├──────────────────────┬──────────────────────┤
- *   │  RecommendationCards │  DrillDownPanel       │
- *   └──────────────────────┴──────────────────────┘
  */
 
 import { useState, useCallback } from "react";
@@ -34,8 +16,11 @@ import {
   Flame,
   Zap,
   Activity,
+  Mic,
+  Search,
 } from "lucide-react";
 
+// Phase 1 components
 import UploadZone from "./components/UploadZone";
 import VideoPlayer from "./components/VideoPlayer";
 import TimelineHeatmap from "./components/TimelineHeatmap";
@@ -45,17 +30,17 @@ import ScoreOverview from "./components/ScoreOverview";
 import HeartbeatOverlay from "./components/HeartbeatOverlay";
 import RecommendationCards from "./components/RecommendationCards";
 
-// Phase 3 components — will be built later
-// import TrafficLightView from "./components/TrafficLightView";
-// import DrillDownPanel from "./components/DrillDownPanel";
-// import ContentVitalsDashboard from "./components/ContentVitalsDashboard";
-// import CoachPanel from "./components/CoachPanel";
-// import BenchmarkPanel from "./components/BenchmarkPanel";
-// import MomentumChart from "./components/MomentumChart";
-// import RetentionCurve from "./components/RetentionCurve";
-// import ABTestPanel from "./components/ABTestPanel";
-// import ViralAnalyzer from "./components/ViralAnalyzer";
-// import AutoEditPanel from "./components/AutoEditPanel";
+// Phase 3 components
+import TrafficLightView from "./components/TrafficLightView";
+import ContentVitalsDashboard from "./components/ContentVitalsDashboard";
+import DrillDownPanel from "./components/DrillDownPanel";
+import CoachPanel from "./components/CoachPanel";
+import BenchmarkPanel from "./components/BenchmarkPanel";
+import MomentumChart from "./components/MomentumChart";
+import RetentionCurve from "./components/RetentionCurve";
+import ABTestPanel from "./components/ABTestPanel";
+import ViralAnalyzer from "./components/ViralAnalyzer";
+import AutoEditPanel from "./components/AutoEditPanel";
 
 const NAV_ITEMS = [
   { key: "upload", label: "Upload", icon: UploadIcon },
@@ -79,6 +64,10 @@ function App() {
   const [activeView, setActiveView] = useState("upload");
   const [seekTo, setSeekTo] = useState(null);
 
+  // Phase 3 state
+  const [drillDownOpen, setDrillDownOpen] = useState(false);
+  const [coachOpen, setCoachOpen] = useState(false);
+
   const handleAnalysisComplete = useCallback((result) => {
     setAnalysisResult(result);
     setActiveView("analysis");
@@ -91,7 +80,6 @@ function App() {
   const handleSeek = useCallback((time) => {
     setSeekTo(time);
     setCurrentTime(time);
-    // Reset seekTo after a tick so same value can be seeked again
     setTimeout(() => setSeekTo(null), 100);
   }, []);
 
@@ -103,6 +91,12 @@ function App() {
     if (key === "analysis" && !analysisResult) return;
     setActiveView(key);
   };
+
+  // Current frame data for drill-down
+  const idx = Math.floor(currentTime);
+  const currentAttention = analysisResult?.attention_frames?.[idx];
+  const currentAudio = analysisResult?.audio_frames?.[idx];
+  const currentVisual = analysisResult?.visual_frames?.[idx];
 
   return (
     <div className="min-h-screen bg-bg text-white">
@@ -145,29 +139,58 @@ function App() {
             })}
           </nav>
 
-          {/* Score badge (when analysis exists) */}
-          {analysisResult && (
-            <motion.div
-              initial={{ opacity: 0, scale: 0.8 }}
-              animate={{ opacity: 1, scale: 1 }}
-              className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-surface border border-border"
-            >
-              <span className="text-xs text-[#a1a1aa]">Score</span>
-              <span
-                className="text-sm font-bold tabular-nums"
-                style={{
-                  color:
-                    analysisResult.overall_score > 70
-                      ? "#22c55e"
-                      : analysisResult.overall_score > 40
-                      ? "#eab308"
-                      : "#ef4444",
-                }}
+          {/* Right: Score badge + action buttons */}
+          <div className="flex items-center gap-2">
+            {/* Coach button */}
+            {analysisResult && (
+              <motion.button
+                initial={{ opacity: 0, scale: 0.8 }}
+                animate={{ opacity: 1, scale: 1 }}
+                onClick={() => setCoachOpen(true)}
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-surface border border-border text-[#a1a1aa] hover:text-accent hover:border-accent/30 transition-all"
               >
-                {analysisResult.overall_score}
-              </span>
-            </motion.div>
-          )}
+                <Mic className="w-3.5 h-3.5" />
+                Coach
+              </motion.button>
+            )}
+
+            {/* Drill-down button */}
+            {analysisResult && (
+              <motion.button
+                initial={{ opacity: 0, scale: 0.8 }}
+                animate={{ opacity: 1, scale: 1 }}
+                onClick={() => setDrillDownOpen(!drillDownOpen)}
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-surface border border-border text-[#a1a1aa] hover:text-accent hover:border-accent/30 transition-all"
+              >
+                <Search className="w-3.5 h-3.5" />
+                Drill Down
+              </motion.button>
+            )}
+
+            {/* Score badge */}
+            {analysisResult && (
+              <motion.div
+                initial={{ opacity: 0, scale: 0.8 }}
+                animate={{ opacity: 1, scale: 1 }}
+                className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-surface border border-border"
+              >
+                <span className="text-xs text-[#a1a1aa]">Score</span>
+                <span
+                  className="text-sm font-bold tabular-nums"
+                  style={{
+                    color:
+                      analysisResult.overall_score > 70
+                        ? "#22c55e"
+                        : analysisResult.overall_score > 40
+                        ? "#eab308"
+                        : "#ef4444",
+                  }}
+                >
+                  {analysisResult.overall_score}
+                </span>
+              </motion.div>
+            )}
+          </div>
         </div>
       </header>
 
@@ -230,7 +253,7 @@ function App() {
                 ))}
               </div>
 
-              {/* Row 2: Timeline + Heartbeat */}
+              {/* Row 2: Visualization Mode */}
               {viewMode === "heatmap" && (
                 <>
                   <TimelineHeatmap
@@ -249,36 +272,38 @@ function App() {
               )}
 
               {viewMode === "traffic_light" && (
-                <div className="glass-card p-8 text-center text-[#a1a1aa]">
-                  <Zap className="w-8 h-8 mx-auto mb-3 text-accent/30" />
-                  <p className="text-sm">Traffic Light view — coming in Phase 3</p>
-                </div>
+                <TrafficLightView
+                  attentionFrames={analysisResult.attention_frames || []}
+                  duration={analysisResult.duration}
+                  currentTime={currentTime}
+                  onSeek={handleSeek}
+                  recommendations={analysisResult.recommendations || []}
+                />
               )}
 
               {viewMode === "vitals" && (
-                <div className="glass-card p-8 text-center text-[#a1a1aa]">
-                  <BarChart3 className="w-8 h-8 mx-auto mb-3 text-accent/30" />
-                  <p className="text-sm">Content Vitals Dashboard — coming in Phase 3</p>
-                </div>
+                <ContentVitalsDashboard
+                  analysisResult={analysisResult}
+                  currentTime={currentTime}
+                />
               )}
 
-              {/* Row 3: Recommendations + Drill Down */}
+              {/* Row 3: Recommendations + Inline Breakdown */}
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
                 <RecommendationCards
                   recommendations={analysisResult.recommendations || []}
                   onSeek={handleSeek}
                 />
 
-                {/* Drill-Down Panel Placeholder */}
+                {/* Inline Per-Second Breakdown */}
                 <div className="glass-card p-5">
                   <h3 className="text-sm font-semibold text-[#e4e4e7] mb-3 flex items-center gap-2">
                     🔍 Per-Second Breakdown
                   </h3>
                   {(() => {
-                    const idx = Math.floor(currentTime);
-                    const af = analysisResult.attention_frames?.[idx];
-                    const audio = analysisResult.audio_frames?.[idx];
-                    const visual = analysisResult.visual_frames?.[idx];
+                    const af = currentAttention;
+                    const audio = currentAudio;
+                    const visual = currentVisual;
 
                     if (!af) {
                       return (
@@ -290,126 +315,70 @@ function App() {
 
                     return (
                       <div className="space-y-3 text-xs">
-                        {/* Excitement */}
                         <div>
                           <div className="flex justify-between mb-1">
                             <span className="text-[#a1a1aa]">Excitement Index</span>
-                            <span
-                              className="font-bold tabular-nums"
-                              style={{
-                                color:
-                                  af.excitement_index > 70
-                                    ? "#22c55e"
-                                    : af.excitement_index > 40
-                                    ? "#eab308"
-                                    : "#ef4444",
-                              }}
-                            >
-                              {af.excitement_index}
-                            </span>
+                            <span className="font-bold tabular-nums" style={{
+                              color: af.excitement_index > 70 ? "#22c55e" : af.excitement_index > 40 ? "#eab308" : "#ef4444",
+                            }}>{af.excitement_index}</span>
                           </div>
                           <div className="h-1.5 bg-[#252532] rounded-full overflow-hidden">
-                            <div
-                              className="h-full rounded-full transition-all duration-300"
-                              style={{
-                                width: `${af.excitement_index}%`,
-                                background:
-                                  af.excitement_index > 70
-                                    ? "#22c55e"
-                                    : af.excitement_index > 40
-                                    ? "#eab308"
-                                    : "#ef4444",
-                              }}
-                            />
+                            <div className="h-full rounded-full transition-all duration-300" style={{
+                              width: `${af.excitement_index}%`,
+                              background: af.excitement_index > 70 ? "#22c55e" : af.excitement_index > 40 ? "#eab308" : "#ef4444",
+                            }} />
                           </div>
                         </div>
 
-                        {/* Segment type */}
                         <div className="flex justify-between">
                           <span className="text-[#a1a1aa]">Segment</span>
-                          <span
-                            className={`px-2 py-0.5 rounded text-[10px] font-medium ${
-                              af.segment_type === "dead_air"
-                                ? "bg-red-500/15 text-red-400"
-                                : "bg-green-500/15 text-green-400"
-                            }`}
-                          >
-                            {af.segment_type === "dead_air"
-                              ? "Dead Air"
-                              : "Highlight"}
+                          <span className={`px-2 py-0.5 rounded text-[10px] font-medium ${af.segment_type === "dead_air" ? "bg-red-500/15 text-red-400" : "bg-green-500/15 text-green-400"}`}>
+                            {af.segment_type === "dead_air" ? "Dead Air" : "Highlight"}
                           </span>
                         </div>
 
-                        {/* Audio Energy */}
                         {audio && (
                           <div>
                             <div className="flex justify-between mb-1">
                               <span className="text-[#a1a1aa]">Audio Energy</span>
-                              <span className="text-indigo-400 font-mono tabular-nums">
-                                {audio.energy?.toFixed(2)}
-                              </span>
+                              <span className="text-indigo-400 font-mono tabular-nums">{audio.energy?.toFixed(2)}</span>
                             </div>
                             <div className="h-1.5 bg-[#252532] rounded-full overflow-hidden">
-                              <div
-                                className="h-full bg-indigo-500 rounded-full transition-all duration-300"
-                                style={{ width: `${(audio.energy || 0) * 100}%` }}
-                              />
+                              <div className="h-full bg-indigo-500 rounded-full transition-all duration-300" style={{ width: `${(audio.energy || 0) * 100}%` }} />
                             </div>
                           </div>
                         )}
 
-                        {/* Visual Motion */}
                         {visual && (
                           <div>
                             <div className="flex justify-between mb-1">
                               <span className="text-[#a1a1aa]">Motion Density</span>
-                              <span className="text-cyan-400 font-mono tabular-nums">
-                                {visual.motion_density?.toFixed(2)}
-                              </span>
+                              <span className="text-cyan-400 font-mono tabular-nums">{visual.motion_density?.toFixed(2)}</span>
                             </div>
                             <div className="h-1.5 bg-[#252532] rounded-full overflow-hidden">
-                              <div
-                                className="h-full bg-cyan-500 rounded-full transition-all duration-300"
-                                style={{
-                                  width: `${(visual.motion_density || 0) * 100}%`,
-                                }}
-                              />
+                              <div className="h-full bg-cyan-500 rounded-full transition-all duration-300" style={{ width: `${(visual.motion_density || 0) * 100}%` }} />
                             </div>
                           </div>
                         )}
 
-                        {/* Transcript */}
                         {audio?.transcript && (
                           <div className="pt-2 border-t border-[#2a2a3a]">
-                            <span className="text-[#a1a1aa] text-[10px] uppercase tracking-wider">
-                              Transcript
-                            </span>
-                            <p className="text-[#e4e4e7] mt-1 italic">
-                              "{audio.transcript}"
-                            </p>
+                            <span className="text-[#a1a1aa] text-[10px] uppercase tracking-wider">Transcript</span>
+                            <p className="text-[#e4e4e7] mt-1 italic">"{audio.transcript}"</p>
                           </div>
                         )}
 
-                        {/* Content smells */}
                         {af.content_smells?.length > 0 && (
                           <div className="pt-2 border-t border-[#2a2a3a]">
-                            <span className="text-[#a1a1aa] text-[10px] uppercase tracking-wider">
-                              Content Smells
-                            </span>
+                            <span className="text-[#a1a1aa] text-[10px] uppercase tracking-wider">Content Smells</span>
                             <div className="flex flex-wrap gap-1 mt-1">
                               {af.content_smells.map((smell, i) => (
-                                <span
-                                  key={i}
-                                  className="px-2 py-0.5 rounded text-[10px] bg-red-500/10 text-red-400 border border-red-500/20"
-                                >
-                                  {smell}
-                                </span>
+                                <span key={i} className="px-2 py-0.5 rounded text-[10px] bg-red-500/10 text-red-400 border border-red-500/20">{smell}</span>
                               ))}
                             </div>
                           </div>
                         )}
 
-                        {/* Mismatch */}
                         {af.mismatch && (
                           <div className="flex items-center gap-1.5 text-orange-400 bg-orange-500/10 px-2 py-1 rounded">
                             ⚠️ Audio/Visual Mismatch Detected
@@ -420,10 +389,31 @@ function App() {
                   })()}
                 </div>
               </div>
+
+              {/* Row 4: Advanced Analytics */}
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+                <MomentumChart
+                  videoId={analysisResult.video_id}
+                  currentTime={currentTime}
+                />
+                <RetentionCurve
+                  videoId={analysisResult.video_id}
+                  currentTime={currentTime}
+                />
+              </div>
+
+              {/* Row 5: Benchmark + Auto-Edit */}
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+                <BenchmarkPanel videoId={analysisResult.video_id} />
+                <AutoEditPanel
+                  videoId={analysisResult.video_id}
+                  duration={analysisResult.duration}
+                />
+              </div>
             </motion.div>
           )}
 
-          {/* ─── COMPARE VIEW (Phase 3 placeholder) ─── */}
+          {/* ─── COMPARE VIEW ─── */}
           {activeView === "compare" && (
             <motion.div
               key="compare"
@@ -437,50 +427,53 @@ function App() {
                 Compare Videos
               </h2>
               <p className="text-sm text-[#a1a1aa]">
-                Side-by-side video comparison — coming in Phase 3
+                Side-by-side comparison — analyze another video to unlock
               </p>
             </motion.div>
           )}
 
-          {/* ─── A/B TEST VIEW (Phase 3 placeholder) ─── */}
+          {/* ─── A/B TEST VIEW ─── */}
           {activeView === "abtest" && (
             <motion.div
               key="abtest"
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -20 }}
-              className="glass-card p-12 text-center"
             >
-              <FlaskConical className="w-12 h-12 mx-auto mb-4 text-accent/30" />
-              <h2 className="text-lg font-semibold text-[#e4e4e7] mb-2">
-                A/B Hook Testing
-              </h2>
-              <p className="text-sm text-[#a1a1aa]">
-                Upload 2-3 intro clips to find the best hook — coming in Phase 3
-              </p>
+              <ABTestPanel />
             </motion.div>
           )}
 
-          {/* ─── VIRAL VIEW (Phase 3 placeholder) ─── */}
+          {/* ─── VIRAL VIEW ─── */}
           {activeView === "viral" && (
             <motion.div
               key="viral"
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -20 }}
-              className="glass-card p-12 text-center"
             >
-              <Flame className="w-12 h-12 mx-auto mb-4 text-accent/30" />
-              <h2 className="text-lg font-semibold text-[#e4e4e7] mb-2">
-                "Learn Why This Went Viral"
-              </h2>
-              <p className="text-sm text-[#a1a1aa]">
-                Paste a video URL and analyze attention techniques — coming in Phase 3
-              </p>
+              <ViralAnalyzer />
             </motion.div>
           )}
         </AnimatePresence>
       </main>
+
+      {/* ═══ SLIDE-OUT PANELS ═══ */}
+      <DrillDownPanel
+        audioFrame={currentAudio}
+        visualFrame={currentVisual}
+        attentionFrame={currentAttention}
+        timestamp={currentTime}
+        isOpen={drillDownOpen}
+        onClose={() => setDrillDownOpen(false)}
+      />
+
+      <CoachPanel
+        videoId={analysisResult?.video_id}
+        isOpen={coachOpen}
+        onClose={() => setCoachOpen(false)}
+        onSeek={handleSeek}
+      />
 
       {/* ═══ FOOTER ═══ */}
       <footer className="border-t border-border/30 py-4 mt-8">

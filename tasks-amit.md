@@ -48,7 +48,7 @@
 - [ ] Wait for Stavan to merge first.
 - [ ] `git pull origin main --rebase`
 - [ ] `git add .`
-- [ ] `git commit -m "feat(ui): recommendation cards, heartbeat overlay, real api sync"`
+- [ ] `git commit -m g`
 - [ ] `git push origin amit/frontend`
 
 ---
@@ -56,14 +56,14 @@
 ## 🟢 Phase 3: Traffic Lights & Score Dashboards (Hours 14-20)
 
 ### UI Views
-- [ ] Switch nav state buttons for `["heatmap", "traffic_light", "vitals"]`.
-- [ ] Build **`TrafficLightView.jsx`**: Condense scores into pure Green/Yellow/Red blocks.
-- [ ] Build **`ContentVitalsDashboard.jsx`**: Grid layout that shows current frame stats live tracking as the video plays.
-- [ ] Build **`ScoreOverview.jsx`**: 0-100 circular gauge using `Recharts` Pie chart or CSS conic gradient. Show total length formatting.
+- [x] Switch nav state buttons for `["heatmap", "traffic_light", "vitals"]`.
+- [x] Build **`TrafficLightView.jsx`**: Condense scores into pure Green/Yellow/Red blocks.
+- [x] Build **`ContentVitalsDashboard.jsx`**: Grid layout that shows current frame stats live tracking as the video plays.
+- [x] Build **`ScoreOverview.jsx`**: 0-100 circular gauge using `Recharts` Pie chart or CSS conic gradient. Show total length formatting.
 
 ### Brownie Points Components
-- [ ] Build **`DrillDownPanel.jsx`** side drawer.
-- [ ] Build **`CoachPanel.jsx`**, **`BenchmarkPanel.jsx`**, **`MomentumChart.jsx`**, **`RetentionCurve.jsx`**, **`ABTestPanel.jsx`**, **`ViralAnalyzer.jsx`**, and **`AutoEditPanel.jsx`** as empty UI shells with API calls wired up respectively based on user interaction. 
+- [x] Build **`DrillDownPanel.jsx`** side drawer.
+- [x] Build **`CoachPanel.jsx`**, **`BenchmarkPanel.jsx`**, **`MomentumChart.jsx`**, **`RetentionCurve.jsx`**, **`ABTestPanel.jsx`**, **`ViralAnalyzer.jsx`**, and **`AutoEditPanel.jsx`** as empty UI shells with API calls wired up respectively based on user interaction. 
 
 ### 🔄 Phase 3 Git Sync (Hour 20)
 - [ ] Wait for Stavan to merge first.
