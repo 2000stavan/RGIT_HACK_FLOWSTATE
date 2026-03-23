@@ -34,14 +34,14 @@
 ## 🟡 Phase 2: Heartbeat & Suggestions (Hours 8-14)
 
 ### Content Heartbeat
-- [ ] Identify "flatline" segments where Audio+Visual pulses are both `< 0.2`
-- [ ] Expose `audio_pulse` and `visual_pulse` variables directly to `AttentionFrame`
+- [x] Identify "flatline" segments where Audio+Visual pulses are both `< 0.2`
+- [x] Expose `audio_pulse` and `visual_pulse` variables directly to `AttentionFrame`
 
 ### Recommendation Engine Core
-- [ ] Build `generate_recommendations()`
-- [ ] Consolidate consecutive `"dead_air"` frames into a single block with start/end timestamps
-- [ ] For each block, figure out if audio or visual is the weakest link.
-- [ ] Generate timestamped fix recommendation `Recommendation(type="fix", severity=...)`
+- [x] Build `generate_recommendations()`
+- [x] Consolidate consecutive `"dead_air"` frames into a single block with start/end timestamps
+- [x] For each block, figure out if audio or visual is the weakest link.
+- [x] Generate timestamped fix recommendation `Recommendation(type="fix", severity=...)`
 
 ### 🔄 Phase 2 Git Sync (Hour 14)
 - [ ] Wait for Yash and Piyush to merge first.

@@ -98,20 +98,53 @@ def compute_attention(
     return attention_frames
 
 
-# ─── Phase 2: Heartbeat Zones (TODO) ───
+# ─── Phase 2: Heartbeat Zones ───
 
 def compute_heartbeat_zones(attention_frames: list[AttentionFrame]) -> list[dict]:
     """
     F7: Identify flatline and mismatch zones.
     - Both pulses < 0.2 = "flatline"
     - Pulses diverge > 0.5 = "mismatch"
+    - Otherwise = "sync" (healthy)
 
     Returns list of {"start", "end", "type"}
-
-    TODO (Stavan): Implement in Phase 2
-    See implement-stavan.md Step 2.1
     """
-    pass
+    if not attention_frames:
+        return []
+
+    zones: list[dict] = []
+
+    def _classify(frame: AttentionFrame) -> str:
+        if frame.audio_pulse < 0.2 and frame.visual_pulse < 0.2:
+            return "flatline"
+        if abs(frame.audio_pulse - frame.visual_pulse) > 0.5:
+            return "mismatch"
+        return "sync"
+
+    current_type = _classify(attention_frames[0])
+    zone_start = attention_frames[0].timestamp
+
+    for i in range(1, len(attention_frames)):
+        frame_type = _classify(attention_frames[i])
+
+        if frame_type != current_type:
+            # Close previous zone
+            zones.append({
+                "start": zone_start,
+                "end": attention_frames[i - 1].timestamp,
+                "type": current_type,
+            })
+            current_type = frame_type
+            zone_start = attention_frames[i].timestamp
+
+    # Close final zone
+    zones.append({
+        "start": zone_start,
+        "end": attention_frames[-1].timestamp,
+        "type": current_type,
+    })
+
+    return zones
 
 
 # ─── Phase 3: Content Smells (TODO) ───
