@@ -114,10 +114,34 @@ def detect_static_frames(
     """
     F5: Find sequences where motion_density stays below threshold
     for min_duration consecutive seconds.
-
-    Returns list of {"start": float, "end": float, "duration": int}
-
-    TODO (Piyush): Implement in Phase 2
-    See implement-piyush.md Step 2.1
+    Returns list of {start: float, end: float, duration: int}
     """
-    pass
+    static_zones = []
+    streak_start = None
+
+    for frame in frames:
+        if frame.motion_density < threshold:
+            if streak_start is None:
+                streak_start = frame.timestamp
+        else:
+            if streak_start is not None:
+                duration = frame.timestamp - streak_start
+                if duration >= min_duration:
+                    static_zones.append({
+                        "start": streak_start,
+                        "end": frame.timestamp,
+                        "duration": int(duration)
+                    })
+                streak_start = None
+
+    # Handle case where video ends during a static streak
+    if streak_start is not None and len(frames) > 0:
+        duration = frames[-1].timestamp - streak_start
+        if duration >= min_duration:
+            static_zones.append({
+                "start": streak_start,
+                "end": frames[-1].timestamp,
+                "duration": int(duration)
+            })
+
+    return static_zones
