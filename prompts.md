@@ -21,6 +21,7 @@ Read the following files from the repo to understand the full project and my exa
 2. implement-yash.md — my detailed implementation plan with exact code to build
 3. techstack.md — exact packages and versions
 4. git-structure.md — git workflow (I push FIRST at every sync)
+5. tasks-yash.md — my Phase 1 to 4 granular checklist (mark [x] as I complete subtasks)
 
 Start with Phase 1 (Hours 0-8): Build the core audio analyzer using librosa.
 My function signature must be:
@@ -55,6 +56,7 @@ Read the following files from the repo to understand the full project and my exa
 2. implement-piyush.md — my detailed implementation plan with exact code to build
 3. techstack.md — exact packages and versions
 4. git-structure.md — git workflow (I push SECOND at every sync, after Yash)
+5. tasks-piyush.md — my Phase 1 to 4 granular checklist (mark [x] as I complete subtasks)
 
 Start with Phase 1 (Hours 0-8): Build the core visual analyzer using OpenCV.
 My function signature must be:
@@ -85,6 +87,7 @@ Read the following files from the repo to understand the full project and my exa
 3. frontend.md — page-wise features, all 12 API endpoints with full request/response JSON
 4. techstack.md — exact packages and versions
 5. git-structure.md — git workflow (I push LAST at every sync, after Stavan)
+6. tasks-amit.md — my Phase 1 to 4 granular checklist (mark [x] as I complete subtasks)
 
 Tech stack: Vite 5 + React 18 + Tailwind CSS 3.4 + Recharts + react-player + wavesurfer.js + Framer Motion + Lucide React + axios
 
@@ -122,6 +125,7 @@ Read the following files from the repo:
 2. implement-stavan.md — my detailed implementation plan
 3. techstack.md — packages and versions
 4. git-structure.md — git workflow (I push THIRD at every sync)
+5. tasks-stavan.md — my Phase 1 to 4 granular checklist (mark [x] as I complete subtasks)
 
 Start with Phase 1: The FastAPI scaffold (main.py), schemas.py, and requirements.txt are already created for you! Open them, review the TODO markers, and start implementing Phase 1 features.
 
