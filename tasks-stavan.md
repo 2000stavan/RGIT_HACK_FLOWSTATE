@@ -79,7 +79,7 @@
 
 ## 🎯 Phase 4: Polish & Delivery (Hours 20-24)
 
-- [ ] End-to-end full run test: upload a 30-second mp4 via Insomnia/Postman and verify 200 OK JSON matches `AnalysisResult`
-- [ ] Setup and prep `README.md`
-- [ ] Handle CORS and Edge Cases.
+- [x] End-to-end full run test: upload a 30-second mp4 via Insomnia/Postman and verify 200 OK JSON matches `AnalysisResult`
+- [x] Setup and prep `README.md`
+- [x] Handle CORS and Edge Cases.
 - [ ] **Final Git Sync (Hour 24)**
