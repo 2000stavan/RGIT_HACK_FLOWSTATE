@@ -195,6 +195,14 @@ VIDEO SUMMARY:
 - Dead Air: {attention_summary.get('dead_air_percentage', 'N/A')}%
 - Duration: {attention_summary.get('duration', 'N/A')}s
 
+AUDIO INSIGHTS:
+- Average Energy: {attention_summary.get('avg_energy', 'N/A'):.2f}
+- Speech Pace: {attention_summary.get('avg_speech_pace', 'N/A'):.1f} words/sec
+- Silence: {attention_summary.get('total_silence_pct', 'N/A'):.1f}%
+- Low Energy Zones: {attention_summary.get('low_energy_zones', 0)}
+- Monotone Zones: {attention_summary.get('monotone_zones', 0)}
+- Repetitive Zones: {attention_summary.get('repetitive_zones', 0)}
+
 TOP ISSUES:
 {recs_text}
 
