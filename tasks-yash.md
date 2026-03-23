@@ -56,13 +56,13 @@
 ## 🟢 Phase 3: Fine-Tuning + AI Coach (Hours 14-20)
 
 ### Tuning
-- [ ] Test system against an extremely loud and an extremely quiet video to verify `max_rms` thresholds.
-- [ ] Verify Whisper gracefully handles entirely silent clips without crashing.
+- [x] Test system against an extremely loud and an extremely quiet video to verify `max_rms` thresholds.
+- [x] Verify Whisper gracefully handles entirely silent clips without crashing.
 
 ### Gemini AI Coach Support
-- [ ] Build `summarize_audio_insights()` dictionary generator for the AI coach.
-- [ ] Identify `low_energy_zones` and `monotone_zones` programmatically.
-- [ ] Identify `repetitive_zones` based on `semantic_novelty < 0.3`.
+- [x] Build `summarize_audio_insights()` dictionary generator for the AI coach.
+- [x] Identify `low_energy_zones` and `monotone_zones` programmatically.
+- [x] Identify `repetitive_zones` based on `semantic_novelty < 0.3`.
 
 ### 🔄 Phase 3 Git Sync (Hour 20)
 - [ ] `git pull origin main --rebase`

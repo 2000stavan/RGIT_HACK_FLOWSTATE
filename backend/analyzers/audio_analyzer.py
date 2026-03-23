@@ -63,12 +63,27 @@ def analyze_audio(audio_path: str, sr: int = 16000) -> list[AudioFrame]:
       3. Transcribe with Whisper → word-level timestamps
       4. Map words to per-second buckets → speech_pace + transcript
       5. Sliding-window semantic novelty via cosine similarity
+
+    Edge-case handling (Phase 3):
+      - Empty / sub-1-second audio → returns empty list
+      - Adaptive max_rms based on actual signal peak
+      - Whisper skipped for fully-silent audio
     """
 
     # ── 1. Load audio ──────────────────────────────────────
     y, sr = librosa.load(audio_path, sr=sr)
     duration = librosa.get_duration(y=y, sr=sr)
     frames: list[AudioFrame] = []
+
+    # Edge case: audio shorter than 1 second → nothing to analyze
+    if duration < 1.0 or len(y) == 0:
+        return frames
+
+    # ── Adaptive max_rms ───────────────────────────────────
+    # Use the actual signal peak so very-loud or very-quiet
+    # recordings still normalise into a useful 0-1 range.
+    global_rms = float(np.sqrt(np.mean(y ** 2)))
+    max_rms = max(global_rms * 1.5, 0.01)  # floor at 0.01 to avoid div-by-zero
 
     # ── 2. Per-second librosa features (F1 + F3) ──────────
     for i in range(int(duration)):
@@ -79,9 +94,12 @@ def analyze_audio(audio_path: str, sr: int = 16000) -> list[AudioFrame]:
         if len(segment) == 0:
             continue
 
+        # Pad segment if shorter than 1 full second (last chunk)
+        if len(segment) < sr:
+            segment = np.pad(segment, (0, sr - len(segment)), mode="constant")
+
         # F1: RMS Energy (normalized 0-1)
         rms = float(np.sqrt(np.mean(segment ** 2)))
-        max_rms = 0.1  # typical ceiling for speech; adjust empirically
         energy = min(rms / max_rms, 1.0)
 
         # F3: Pitch via pyin
@@ -107,18 +125,21 @@ def analyze_audio(audio_path: str, sr: int = 16000) -> list[AudioFrame]:
         ))
 
     # ── 3. Whisper transcription (F2 / F3) ─────────────────
-    words, full_transcript = transcribe_audio(audio_path)
-    word_buckets = map_words_to_seconds(words, duration)
+    #   Skip Whisper if the entire clip is silence (saves time)
+    all_silent = all(f.is_silence for f in frames)
+    if not all_silent:
+        words, full_transcript = transcribe_audio(audio_path)
+        word_buckets = map_words_to_seconds(words, duration)
 
-    # ── 4. Enrich frames with speech data ──────────────────
-    for frame in frames:
-        sec = int(frame.timestamp)
-        if sec in word_buckets:
-            frame.speech_pace = word_buckets[sec]["speech_pace"]
-            frame.transcript = word_buckets[sec]["text"]
+        # ── 4. Enrich frames with speech data ──────────────
+        for frame in frames:
+            sec = int(frame.timestamp)
+            if sec in word_buckets:
+                frame.speech_pace = word_buckets[sec]["speech_pace"]
+                frame.transcript = word_buckets[sec]["text"]
 
-    # ── 5. Semantic novelty (F2) ───────────────────────────
-    frames = compute_semantic_novelty(frames, window=5)
+        # ── 5. Semantic novelty (F2) ───────────────────────
+        frames = compute_semantic_novelty(frames, window=5)
 
     return frames
 
@@ -244,3 +265,90 @@ def compute_semantic_novelty(
             frames[j].semantic_novelty = novelty
 
     return frames
+
+
+# ─────────────────────────────────────────────────────────────
+#  Phase 3 — AI Coach Support  (Step 3.2)
+# ─────────────────────────────────────────────────────────────
+
+def find_consecutive_low(
+    frames: list[AudioFrame], attr: str, threshold: float
+) -> list[dict]:
+    """
+    Find zones where a given AudioFrame attribute stays below `threshold`
+    for consecutive seconds.
+
+    Returns list of {"start": float, "end": float, "duration": float}
+    """
+    zones: list[dict] = []
+    run_start: float | None = None
+
+    for f in frames:
+        value = getattr(f, attr, 0.0)
+        if value < threshold:
+            if run_start is None:
+                run_start = f.timestamp
+        else:
+            if run_start is not None:
+                zones.append({
+                    "start": run_start,
+                    "end": f.timestamp,
+                    "duration": f.timestamp - run_start,
+                })
+                run_start = None
+
+    # close trailing run
+    if run_start is not None and len(frames) > 0:
+        end_ts = frames[-1].timestamp + 1.0
+        zones.append({
+            "start": run_start,
+            "end": end_ts,
+            "duration": end_ts - run_start,
+        })
+
+    return zones
+
+
+def summarize_audio_insights(frames: list[AudioFrame]) -> dict:
+    """
+    Create a summary dict for Stavan's Gemini AI Coach prompt.
+
+    Keys returned:
+      avg_energy        – mean energy across all frames
+      low_energy_zones  – consecutive seconds where energy < 0.2
+      monotone_zones    – consecutive seconds where pitch_var < 10 Hz
+      silent_zones      – list of (start, end) for silence frames
+      repetitive_zones  – consecutive seconds where semantic_novelty < 0.3
+      avg_speech_pace   – mean words-per-second
+      total_silence_pct – percentage of video that is silence
+    """
+    if not frames:
+        return {
+            "avg_energy": 0.0,
+            "low_energy_zones": [],
+            "monotone_zones": [],
+            "silent_zones": [],
+            "repetitive_zones": [],
+            "avg_speech_pace": 0.0,
+            "total_silence_pct": 100.0,
+        }
+
+    silent_frames = [f for f in frames if f.is_silence]
+
+    return {
+        "avg_energy": float(np.mean([f.energy for f in frames])),
+        "low_energy_zones": find_consecutive_low(frames, "energy", 0.2),
+        "monotone_zones": find_consecutive_low(frames, "pitch_var", 10.0),
+        "silent_zones": [
+            (f.timestamp, f.timestamp + 1.0) for f in silent_frames
+        ],
+        "repetitive_zones": find_consecutive_low(
+            frames, "semantic_novelty", 0.3
+        ),
+        "avg_speech_pace": float(
+            np.mean([f.speech_pace for f in frames])
+        ),
+        "total_silence_pct": (
+            len(silent_frames) / len(frames) * 100.0
+        ),
+    }
