@@ -9,22 +9,22 @@
 ## 🔴 Phase 1: Core Visual Analysis (Hours 0-8)
 
 ### Frame Extraction & Processing 
-- [ ] Open video using `cv2.VideoCapture`
-- [ ] Loop through video calculating the exact middle frame for each second
-- [ ] Extract grayscale images (`cv2.cvtColor(BGR2GRAY)`)
+- [x] Open video using `cv2.VideoCapture`
+- [x] Loop through video calculating the exact middle frame for each second
+- [x] Extract grayscale images (`cv2.cvtColor(BGR2GRAY)`)
 
 ### Feature Measurements
-- [ ] Calculate **Motion Density**: absolute difference (`cv2.absdiff`) from previous frame -> % of changed pixels
-- [ ] Calculate **Scene Change**: compute and compare histograms (`cv2.calcHist` + `cv2.compareHist`). Less than 0.5 correlation = scene cut
-- [ ] Calculate **Visual Complexity**: edge detection (`cv2.Canny`) density + color variance in HSV hue channel
-- [ ] Extract Dominant Hex Color (`frame.mean(axis=0).mean(axis=0)`)
-- [ ] Validate function returns a list of correct `VisualFrame` objects
+- [x] Calculate **Motion Density**: absolute difference (`cv2.absdiff`) from previous frame -> % of changed pixels
+- [x] Calculate **Scene Change**: compute and compare histograms (`cv2.calcHist` + `cv2.compareHist`). Less than 0.5 correlation = scene cut
+- [x] Calculate **Visual Complexity**: edge detection (`cv2.Canny`) density + color variance in HSV hue channel
+- [x] Extract Dominant Hex Color (`frame.mean(axis=0).mean(axis=0)`)
+- [x] Validate function returns a list of correct `VisualFrame` objects
 
 ### Database Initialization
-- [ ] Create `hook_architect.db` setup function in `backend/db/database.py`
-- [ ] Create schemas for `analysis_results` table
-- [ ] Build `save_result()` to dump Stavan's JSONs into SQLite
-- [ ] Build `get_video_metadata` in `backend/utils/video_utils.py`
+- [x] Create `hook_architect.db` setup function in `backend/db/database.py`
+- [x] Create schemas for `analysis_results` table
+- [x] Build `save_result()` to dump Stavan's JSONs into SQLite
+- [x] Build `get_video_metadata` in `backend/utils/video_utils.py`
 
 ### 🔄 Phase 1 Git Sync (Hour 8)
 - [ ] Wait for Yash to finish syncing
