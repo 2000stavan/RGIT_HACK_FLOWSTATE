@@ -12,14 +12,14 @@
 - [x] Create project structure and init git repo
 - [x] Create Fastapi app and 12 empty route stubs (`main.py`)
 - [x] Define all 6 classes in `schemas.py`
-- [ ] Add `extract_audio()` using FFmpeg `subprocess` inside `main.py`
-- [ ] Link Yash's function and Piyush's function sequentially in `analyze_video()` route
+- [x] Add `extract_audio()` using FFmpeg `subprocess` inside `main.py`
+- [x] Link Yash's function and Piyush's function sequentially in `analyze_video()` route
 
 ### Cross-Modal Attention Engine
-- [ ] Code the `compute_attention()` fusion loop matching Audio/Visual frame lengths
-- [ ] Compute `excitement_index (0-100)` using precisely weighted sums (energy, pitch_var, speech_pace, motion, scene_change, complexity)
-- [ ] Normalize the 0-100 score and clamp outputs.
-- [ ] Classify every frame `segment_type` as either `"highlight"` or `"dead_air"` based on a threshold limit (e.g. `<= 35`)
+- [x] Code the `compute_attention()` fusion loop matching Audio/Visual frame lengths
+- [x] Compute `excitement_index (0-100)` using precisely weighted sums (energy, pitch_var, speech_pace, motion, scene_change, complexity)
+- [x] Normalize the 0-100 score and clamp outputs.
+- [x] Classify every frame `segment_type` as either `"highlight"` or `"dead_air"` based on a threshold limit (e.g. `<= 35`)
 
 ### 🔄 Phase 1 Git Sync (Hour 8)
 - [ ] Wait for Yash and Piyush to merge first.

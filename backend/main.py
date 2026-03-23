@@ -29,6 +29,11 @@ from models.schemas import (
     AudioFrame, VisualFrame, AttentionFrame,
     Recommendation, AnalysisResult, ComparisonResult,
 )
+from analyzers.attention_engine import compute_attention
+# Phase 2+ imports (uncomment when teammates merge):
+# from analyzers.audio_analyzer import analyze_audio
+# from analyzers.visual_analyzer import analyze_visual
+# from recommender.recommender import generate_recommendations
 
 # ─── App Setup ───
 
@@ -62,24 +67,118 @@ def extract_audio(video_path: str, output_path: str):
 @app.post("/api/analyze")
 async def analyze_video(file: UploadFile = File(...)):
     """
-    Main analysis endpoint.
-    TODO (Stavan): Implement the full pipeline:
-    1. Save uploaded video to UPLOAD_DIR/{video_id}/
-    2. FFmpeg: extract audio to .wav
-    3. Call audio_analyzer.analyze_audio(wav_path) → list[AudioFrame]
-    4. Call visual_analyzer.analyze_visual(video_path) → list[VisualFrame]
-    5. Call attention_engine.compute_attention(audio, visual) → list[AttentionFrame]
-    6. Call recommender.generate_recommendations(attention) → list[Recommendation]
-    7. Build AnalysisResult, store in RESULTS_STORE, return it
+    Main analysis endpoint — the full pipeline.
+    1. Save uploaded video
+    2. Extract audio via FFmpeg
+    3. Run audio + visual analyzers
+    4. Fuse via attention engine
+    5. Generate recommendations
+    6. Build & store AnalysisResult
     """
-    pass
+    # 1. Generate unique video ID and save uploaded file
+    video_id = str(uuid.uuid4())
+    video_dir = os.path.join(UPLOAD_DIR, video_id)
+    os.makedirs(video_dir, exist_ok=True)
+
+    video_path = os.path.join(video_dir, file.filename)
+    with open(video_path, "wb") as f:
+        shutil.copyfileobj(file.file, f)
+
+    # 2. Extract audio to .wav
+    audio_path = os.path.join(video_dir, "audio.wav")
+    try:
+        extract_audio(video_path, audio_path)
+    except subprocess.CalledProcessError as e:
+        raise HTTPException(status_code=500, detail=f"FFmpeg audio extraction failed: {e}")
+
+    # 3. Call Yash's audio analyzer and Piyush's visual analyzer
+    # TODO: Uncomment when teammates merge their code
+    # audio_frames = analyze_audio(audio_path)
+    # visual_frames = analyze_visual(video_path)
+
+    # TEMPORARY: Generate placeholder frames so the pipeline can be tested
+    # This will be replaced with real analyzer calls after Phase 1 git sync
+    import math
+    duration = _get_video_duration(video_path)
+    num_seconds = int(math.ceil(duration)) if duration > 0 else 10
+
+    audio_frames = [
+        AudioFrame(
+            timestamp=float(t),
+            energy=0.5,
+            pitch_mean=150.0,
+            pitch_var=20.0,
+            speech_pace=2.0,
+            is_silence=False,
+        )
+        for t in range(num_seconds)
+    ]
+    visual_frames = [
+        VisualFrame(
+            timestamp=float(t),
+            motion_density=0.3,
+            scene_change=(t % 5 == 0),
+            visual_complexity=0.4,
+        )
+        for t in range(num_seconds)
+    ]
+
+    # 4. Fuse into attention frames (LIVE — Stavan's engine)
+    attention_frames = compute_attention(audio_frames, visual_frames)
+
+    # 5. Generate recommendations
+    # TODO: Uncomment when Phase 2 is implemented
+    # recommendations = generate_recommendations(attention_frames, audio_frames, visual_frames)
+    recommendations = []  # Placeholder until Phase 2
+
+    # 6. Compute summary stats and build result
+    scores = [af.excitement_index for af in attention_frames]
+    overall_score = int(round(sum(scores) / len(scores))) if scores else 0
+    highlight_count = sum(1 for af in attention_frames if af.segment_type == "highlight")
+    total = len(attention_frames) or 1
+
+    result = AnalysisResult(
+        video_id=video_id,
+        filename=file.filename,
+        duration=duration,
+        audio_frames=audio_frames,
+        visual_frames=visual_frames,
+        attention_frames=attention_frames,
+        recommendations=recommendations,
+        overall_score=overall_score,
+        highlight_percentage=round((highlight_count / total) * 100, 1),
+        dead_air_percentage=round(((total - highlight_count) / total) * 100, 1),
+    )
+
+    RESULTS_STORE[video_id] = result
+    return result
+
+
+def _get_video_duration(video_path: str) -> float:
+    """Use ffprobe to get video duration in seconds."""
+    try:
+        result = subprocess.run(
+            [
+                "ffprobe", "-v", "error",
+                "-show_entries", "format=duration",
+                "-of", "default=noprint_wrappers=1:nokey=1",
+                video_path,
+            ],
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+        return float(result.stdout.strip())
+    except Exception:
+        return 0.0
 
 
 @app.get("/api/results/{video_id}")
 async def get_results(video_id: str):
     """Return stored AnalysisResult by video_id."""
-    # TODO (Stavan): Lookup from RESULTS_STORE
-    pass
+    if video_id not in RESULTS_STORE:
+        raise HTTPException(status_code=404, detail="Video not found")
+    return RESULTS_STORE[video_id]
 
 
 @app.post("/api/compare")
@@ -92,8 +191,9 @@ async def compare_videos(file_a: UploadFile = File(...), file_b: UploadFile = Fi
 @app.get("/api/results/{video_id}/recommendations")
 async def get_recommendations(video_id: str):
     """Return only the recommendations list for a video."""
-    # TODO (Stavan): Extract from stored result
-    pass
+    if video_id not in RESULTS_STORE:
+        raise HTTPException(status_code=404, detail="Video not found")
+    return RESULTS_STORE[video_id].recommendations
 
 
 # ─── Phase 3 Endpoints (Nice-to-Have) ───

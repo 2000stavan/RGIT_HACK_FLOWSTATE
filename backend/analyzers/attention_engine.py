@@ -22,6 +22,8 @@
 import numpy as np
 from models.schemas import AudioFrame, VisualFrame, AttentionFrame
 
+# ─── Scoring Weights ───
+
 WEIGHTS = {
     "audio_energy": 0.25,
     "pitch_var": 0.15,
@@ -33,6 +35,21 @@ WEIGHTS = {
 
 DEAD_AIR_THRESHOLD = 35
 
+# ─── Normalization helpers ───
+
+# Reasonable upper bounds for normalization (speech-oriented content)
+MAX_PITCH_VAR = 80.0    # Hz — highly dynamic speech
+MAX_SPEECH_PACE = 5.0   # words per second — fast talker
+
+
+def _normalize(value: float, max_val: float) -> float:
+    """Clamp and normalize a value to 0.0-1.0."""
+    if max_val <= 0:
+        return 0.0
+    return min(max(value / max_val, 0.0), 1.0)
+
+
+# ─── Phase 1: Core Fusion ───
 
 def compute_attention(
     audio_frames: list[AudioFrame],
@@ -46,12 +63,58 @@ def compute_attention(
     2. segment_type = "dead_air" if score < 35 else "highlight"
     3. audio_pulse = audio.energy
     4. visual_pulse = visual.motion_density
+    """
+    n = min(len(audio_frames), len(visual_frames))
+    attention_frames: list[AttentionFrame] = []
 
-    TODO (Stavan): Implement in Phase 1
-    See implement-stavan.md Step 1.2
+    for t in range(n):
+        audio = audio_frames[t]
+        visual = visual_frames[t]
+
+        # Weighted sum of all 6 signals
+        raw_score = (
+            audio.energy * WEIGHTS["audio_energy"]
+            + _normalize(audio.pitch_var, MAX_PITCH_VAR) * WEIGHTS["pitch_var"]
+            + _normalize(audio.speech_pace, MAX_SPEECH_PACE) * WEIGHTS["speech_pace"]
+            + visual.motion_density * WEIGHTS["motion_density"]
+            + (1.0 if visual.scene_change else 0.0) * WEIGHTS["scene_changes"]
+            + visual.visual_complexity * WEIGHTS["visual_complexity"]
+        )
+
+        # Scale to 0-100 and clamp
+        excitement_index = int(min(max(round(raw_score * 100), 0), 100))
+
+        segment_type = "dead_air" if excitement_index < DEAD_AIR_THRESHOLD else "highlight"
+
+        frame = AttentionFrame(
+            timestamp=audio.timestamp,
+            excitement_index=excitement_index,
+            audio_pulse=audio.energy,
+            visual_pulse=visual.motion_density,
+            segment_type=segment_type,
+        )
+        attention_frames.append(frame)
+
+    return attention_frames
+
+
+# ─── Phase 2: Heartbeat Zones (TODO) ───
+
+def compute_heartbeat_zones(attention_frames: list[AttentionFrame]) -> list[dict]:
+    """
+    F7: Identify flatline and mismatch zones.
+    - Both pulses < 0.2 = "flatline"
+    - Pulses diverge > 0.5 = "mismatch"
+
+    Returns list of {"start", "end", "type"}
+
+    TODO (Stavan): Implement in Phase 2
+    See implement-stavan.md Step 2.1
     """
     pass
 
+
+# ─── Phase 3: Content Smells (TODO) ───
 
 def detect_content_smells(
     attention_frames: list[AttentionFrame],
@@ -69,19 +132,5 @@ def detect_content_smells(
 
     TODO (Stavan): Implement in Phase 3
     See implement-stavan.md Step 3.2
-    """
-    pass
-
-
-def compute_heartbeat_zones(attention_frames: list[AttentionFrame]) -> list[dict]:
-    """
-    F7: Identify flatline and mismatch zones.
-    - Both pulses < 0.2 = "flatline"
-    - Pulses diverge > 0.5 = "mismatch"
-
-    Returns list of {"start", "end", "type"}
-
-    TODO (Stavan): Implement in Phase 2
-    See implement-stavan.md Step 2.1
     """
     pass
