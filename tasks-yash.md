@@ -9,16 +9,16 @@
 ## 🔴 Phase 1: Core Audio Analysis (Hours 0-8)
 
 ### Audio Feature Extraction
-- [ ] Implement `analyze_audio` stub in `audio_analyzer.py`
-- [ ] Load audio using `librosa.load(sr=16000)`
-- [ ] Split audio into 1-second chunks (hop_length)
-- [ ] Calculate RMS energy per chunk (root mean square)
-- [ ] Normalize energy to 0.0 - 1.0 range based on `max_rms` constant
-- [ ] Calculate pitch using `librosa.pyin()`
-- [ ] Extract `pitch_mean` and `pitch_var` for the given second
-- [ ] Implement silence detection threshold (`energy < 0.05`)
-- [ ] Return list of `AudioFrame` objects
-- [ ] Add `normalize_array` and `smooth_signal` helpers in `audio_utils.py`
+- [x] Implement `analyze_audio` stub in `audio_analyzer.py`
+- [x] Load audio using `librosa.load(sr=16000)`
+- [x] Split audio into 1-second chunks (hop_length)
+- [x] Calculate RMS energy per chunk (root mean square)
+- [x] Normalize energy to 0.0 - 1.0 range based on `max_rms` constant
+- [x] Calculate pitch using `librosa.pyin()`
+- [x] Extract `pitch_mean` and `pitch_var` for the given second
+- [x] Implement silence detection threshold (`energy < 0.05`)
+- [x] Return list of `AudioFrame` objects
+- [x] Add `normalize_array` and `smooth_signal` helpers in `audio_utils.py`
 
 ### 🔄 Phase 1 Git Sync (Hour 8)
 - [ ] `git add .`
