@@ -1,0 +1,110 @@
+{
+  "uploads": [
+    {
+      "video_id": "00859f62-2794-41e8-9d02-3b6cb7421d19",
+      "video_title": "one tap god cs2",
+      "category": "gaming",
+      "uploaded_at": "2026-03-24T00:27:13.367810+00:00",
+      "hook_score": 0.58,
+      "pacing_score": 1.0,
+      "consistency_score": 0.681,
+      "overall_score": 50,
+      "highlight_percentage": 58.8,
+      "dead_air_percentage": 41.2,
+      "duration": 17.0,
+      "penalties": [],
+      "top_issues": [
+        "dead_air"
+      ]
+    },
+    {
+      "video_id": "9f65a928-104c-47d9-8800-3c04205490ff",
+      "video_title": "Switzerland mountain view",
+      "category": "travel",
+      "uploaded_at": "2026-03-24T01:27:30.665505+00:00",
+      "hook_score": 0.39,
+      "pacing_score": 0.0,
+      "consistency_score": 0.822,
+      "overall_score": 43,
+      "highlight_percentage": 87.5,
+      "dead_air_percentage": 12.5,
+      "duration": 8.0,
+      "penalties": [],
+      "top_issues": [
+        "weak_hook",
+        "low_pacing",
+        "too_short"
+      ]
+    },
+    {
+      "video_id": "ae448e13-bab1-4b9d-8df6-aaf1f37a36d4",
+      "video_title": "one tap god",
+      "category": "gaming",
+      "uploaded_at": "2026-03-24T02:06:31.931458+00:00",
+      "hook_score": 0.58,
+      "pacing_score": 1.0,
+      "consistency_score": 0.681,
+      "overall_score": 50,
+      "highlight_percentage": 58.8,
+      "dead_air_percentage": 41.2,
+      "duration": 17.0,
+      "penalties": [],
+      "top_issues": [
+        "dead_air"
+      ]
+    },
+    {
+      "video_id": "15a3bef1-f0f3-485e-b2a5-386c7e21a413",
+      "video_title": "Banglore traffic Podcast",
+      "category": "education",
+      "uploaded_at": "2026-03-24T02:11:48.485996+00:00",
+      "hook_score": 0.697,
+      "pacing_score": 1.0,
+      "consistency_score": 0.794,
+      "overall_score": 67,
+      "highlight_percentage": 100.0,
+      "dead_air_percentage": 0.0,
+      "duration": 20.0,
+      "penalties": [],
+      "top_issues": []
+    },
+    {
+      "video_id": "aa4fa40d-b347-497a-8431-0788d5f66e3a",
+      "video_title": "Switzerland mountains",
+      "category": "travel",
+      "uploaded_at": "2026-03-24T02:16:26.782691+00:00",
+      "hook_score": 0.393,
+      "pacing_score": 0.0,
+      "consistency_score": 0.822,
+      "overall_score": 43,
+      "highlight_percentage": 87.5,
+      "dead_air_percentage": 12.5,
+      "duration": 8.0,
+      "penalties": [],
+      "top_issues": [
+        "weak_hook",
+        "low_pacing",
+        "too_short"
+      ]
+    },
+    {
+      "video_id": "4a0101b0-13ff-47bc-8921-687213090565",
+      "video_title": "Switzerland moutain view",
+      "category": "travel",
+      "uploaded_at": "2026-03-24T02:34:16.585493+00:00",
+      "hook_score": 0.393,
+      "pacing_score": 0.0,
+      "consistency_score": 0.822,
+      "overall_score": 43,
+      "highlight_percentage": 87.5,
+      "dead_air_percentage": 12.5,
+      "duration": 8.0,
+      "penalties": [],
+      "top_issues": [
+        "weak_hook",
+        "low_pacing",
+        "too_short"
+      ]
+    }
+  ]
+}

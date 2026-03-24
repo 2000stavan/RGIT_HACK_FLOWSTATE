@@ -53,6 +53,22 @@ export default function RetentionCurve({ videoId, currentTime = 0 }) {
     );
   }
 
+  // Retention improvement tips based on final retention
+  const retentionTips = [];
+  const finalRet = data?.final_retention ?? 0;
+  if (finalRet < 30) {
+    retentionTips.push("🚨 Critical drop-off — restructure first 5 seconds with a stronger hook");
+    retentionTips.push("Cut or rework any dead air sections longer than 3 seconds");
+    retentionTips.push("Add visual variety — scene changes every 5-8 seconds");
+  } else if (finalRet < 60) {
+    retentionTips.push("💡 Add more engagement peaks in the middle section of your video");
+    retentionTips.push("Use pattern interrupts (text overlays, zoom, sound effects) to recapture attention");
+    retentionTips.push("Front-load your best content — move highlight moments earlier");
+  } else {
+    retentionTips.push("✅ Strong retention! Focus on optimizing the last 20% for maximum watch time");
+    retentionTips.push("Consider adding a CTA or teaser at the end to drive rewatches");
+  }
+
   return (
     <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="glass-card p-5">
       <div className="flex items-center justify-between mb-3">
@@ -60,7 +76,10 @@ export default function RetentionCurve({ videoId, currentTime = 0 }) {
           <Users className="w-4 h-4 text-accent" /> Predictive Retention
         </h3>
         {data?.final_retention != null && (
-          <span className="text-xs px-2.5 py-1 rounded-full bg-accent/10 text-accent font-medium">
+          <span className={`text-xs px-2.5 py-1 rounded-full font-medium ${
+            finalRet > 60 ? "bg-green-500/10 text-green-400" :
+            finalRet > 30 ? "bg-yellow-500/10 text-yellow-400" : "bg-red-500/10 text-red-400"
+          }`}>
             Final: {data.final_retention.toFixed(1)}% viewers
           </span>
         )}
@@ -83,6 +102,16 @@ export default function RetentionCurve({ videoId, currentTime = 0 }) {
             <ReferenceLine y={50} stroke="#ef4444" strokeWidth={1} strokeDasharray="4 4" label={{ value: "50%", fill: "#ef4444", fontSize: 9 }} />
           </AreaChart>
         </ResponsiveContainer>
+      </div>
+
+      {/* Retention Improvement Tips */}
+      <div className="mt-4 pt-3 border-t border-[#2a2a3a]">
+        <h4 className="text-[10px] uppercase tracking-wider text-[#71717a] mb-2">Improvement Strategy</h4>
+        <div className="space-y-1.5">
+          {retentionTips.map((tip, i) => (
+            <p key={i} className="text-[11px] text-[#a1a1aa] leading-relaxed">{tip}</p>
+          ))}
+        </div>
       </div>
     </motion.div>
   );

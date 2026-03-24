@@ -16,7 +16,7 @@ function formatTime(seconds) {
   return `${m}:${s.toString().padStart(2, "0")}`;
 }
 
-export default function CoachPanel({ videoId, isOpen, onClose, onSeek }) {
+export default function CoachPanel({ videoId, isOpen, inline = false, onClose, onSeek }) {
   const [coaching, setCoaching] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
@@ -64,6 +64,122 @@ export default function CoachPanel({ videoId, isOpen, onClose, onSeek }) {
     });
   };
 
+  // Severity color mapping
+  const severityColor = {
+    critical: { dot: "bg-red-400", border: "border-red-500/30", bg: "bg-red-500/5" },
+    warning: { dot: "bg-yellow-400", border: "border-yellow-500/30", bg: "bg-yellow-500/5" },
+    info: { dot: "bg-blue-400", border: "border-blue-500/30", bg: "bg-blue-500/5" },
+  };
+
+  // ─── INLINE MODE (dashboard section) ───
+  if (inline) {
+    return (
+      <div className="glass-card p-5">
+        <div className="flex items-center justify-between mb-4">
+          <div className="flex items-center gap-2">
+            <div className="w-8 h-8 rounded-lg bg-accent/20 flex items-center justify-center">
+              <Mic className="w-4 h-4 text-accent" />
+            </div>
+            <div>
+              <h3 className="text-sm font-semibold text-[#e4e4e7]">AI Video Coach</h3>
+              <span className="text-[10px] text-[#a1a1aa]">
+                {coaching?.source === "llama" ? "Powered by Llama 🦙" : "Powered by AI Coach"}
+              </span>
+            </div>
+          </div>
+          <button
+            onClick={fetchCoaching}
+            disabled={loading}
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-accent/10 hover:bg-accent/20 text-accent text-xs font-medium transition-colors disabled:opacity-50"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />
+            Refresh
+          </button>
+        </div>
+
+        {loading && (
+          <div className="flex flex-col items-center justify-center py-8">
+            <Loader2 className="w-8 h-8 text-accent animate-spin mb-3" />
+            <p className="text-sm text-[#a1a1aa] analyzing-pulse">Coach is analyzing disengagement points...</p>
+          </div>
+        )}
+
+        {error && (
+          <div className="p-4 rounded-xl bg-red-500/10 border border-red-500/20 text-sm text-red-400">
+            {error}
+          </div>
+        )}
+
+        {coaching && !loading && (
+          <div className="space-y-4">
+            {/* Summary */}
+            {coaching.coaching_text && (
+              <div className="p-3 rounded-xl bg-accent/5 border border-accent/20 text-xs text-[#e4e4e7] leading-relaxed">
+                {renderCoachingText(coaching.coaching_text)}
+              </div>
+            )}
+
+            {/* Two-column Problem / Fix table */}
+            {coaching.coaching_pairs?.length > 0 && (
+              <div>
+                {/* Table header */}
+                <div className="grid grid-cols-[auto_1fr_1fr] gap-3 mb-2 px-1">
+                  <span className="text-[10px] uppercase tracking-wider text-[#71717a] font-semibold w-16">When</span>
+                  <span className="text-[10px] uppercase tracking-wider text-red-400/80 font-semibold">⚠ Problem</span>
+                  <span className="text-[10px] uppercase tracking-wider text-emerald-400/80 font-semibold">✓ Fix</span>
+                </div>
+                {/* Rows */}
+                <div className="space-y-2">
+                  {coaching.coaching_pairs.map((pair, i) => {
+                    const colors = severityColor[pair.severity] || severityColor.warning;
+                    return (
+                      <motion.div
+                        key={i}
+                        initial={{ opacity: 0, y: 10 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ delay: i * 0.08 }}
+                        className={`grid grid-cols-[auto_1fr_1fr] gap-3 p-3 rounded-xl ${colors.bg} border ${colors.border}`}
+                      >
+                        {/* Timestamp */}
+                        <div className="flex flex-col items-center gap-1 w-16">
+                          <div className={`w-2 h-2 rounded-full ${colors.dot}`} />
+                          <span className="text-[10px] font-mono text-accent whitespace-nowrap">{pair.timestamp}</span>
+                        </div>
+                        {/* Problem */}
+                        <div className="text-xs text-[#e4e4e7]/90 leading-relaxed">
+                          {pair.problem}
+                        </div>
+                        {/* Fix */}
+                        <div className="text-xs text-emerald-300/90 leading-relaxed">
+                          {pair.fix}
+                        </div>
+                      </motion.div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {/* Fallback: still render raw text if no pairs */}
+            {!coaching.coaching_pairs?.length && coaching.coaching_text && (
+              <div className="p-4 rounded-xl bg-[#0f0f14] border border-[#2a2a3a] text-sm text-[#e4e4e7] leading-relaxed">
+                {renderCoachingText(coaching.coaching_text)}
+              </div>
+            )}
+          </div>
+        )}
+
+        {!coaching && !loading && !error && (
+          <div className="text-center py-6">
+            <Mic className="w-8 h-8 mx-auto mb-3 text-accent/30" />
+            <p className="text-sm text-[#a1a1aa]">Loading coaching insights...</p>
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  // ─── DRAWER MODE (slide-out) ───
   return (
     <AnimatePresence>
       {isOpen && (
@@ -92,7 +208,9 @@ export default function CoachPanel({ videoId, isOpen, onClose, onSeek }) {
                 </div>
                 <div>
                   <h3 className="text-sm font-semibold text-[#e4e4e7]">AI Video Coach</h3>
-                  <span className="text-[10px] text-[#a1a1aa]">Powered by Gemini</span>
+                  <span className="text-[10px] text-[#a1a1aa]">
+                    {coaching?.source === "llama" ? "Powered by Llama 🦙" : "Powered by AI Coach"}
+                  </span>
                 </div>
               </div>
               <button onClick={onClose} className="w-8 h-8 rounded-lg hover:bg-surface-hover flex items-center justify-center">
@@ -105,7 +223,7 @@ export default function CoachPanel({ videoId, isOpen, onClose, onSeek }) {
               {loading && (
                 <div className="flex flex-col items-center justify-center py-12">
                   <Loader2 className="w-8 h-8 text-accent animate-spin mb-3" />
-                  <p className="text-sm text-[#a1a1aa] analyzing-pulse">Coach is thinking...</p>
+                  <p className="text-sm text-[#a1a1aa] analyzing-pulse">Coach is analyzing disengagement points...</p>
                 </div>
               )}
 
@@ -117,29 +235,42 @@ export default function CoachPanel({ videoId, isOpen, onClose, onSeek }) {
 
               {coaching && !loading && (
                 <div className="space-y-4">
-                  {/* Coaching narrative */}
-                  <div className="p-4 rounded-xl bg-[#0f0f14] border border-[#2a2a3a] text-sm text-[#e4e4e7] leading-relaxed">
-                    {renderCoachingText(coaching.coaching_text)}
-                  </div>
+                  {coaching.coaching_text && (
+                    <div className="p-3 rounded-xl bg-accent/5 border border-accent/20 text-xs text-[#e4e4e7] leading-relaxed">
+                      {renderCoachingText(coaching.coaching_text)}
+                    </div>
+                  )}
 
-                  {/* Highlight timestamps */}
-                  {coaching.highlights?.length > 0 && (
-                    <div>
-                      <span className="text-[10px] text-[#a1a1aa] uppercase tracking-wider font-semibold mb-2 block">
-                        Key Moments
-                      </span>
-                      <div className="space-y-2">
-                        {coaching.highlights.map((h, i) => (
-                          <button
-                            key={i}
-                            onClick={() => onSeek?.(h.timestamp)}
-                            className="w-full text-left p-3 rounded-lg bg-accent/5 border border-accent/20 hover:bg-accent/10 transition-colors"
-                          >
-                            <span className="text-xs font-mono text-accent">{formatTime(h.timestamp)}</span>
-                            <span className="text-xs text-[#e4e4e7] ml-2">{h.label}</span>
-                          </button>
-                        ))}
-                      </div>
+                  {coaching.coaching_pairs?.length > 0 && (
+                    <div className="space-y-2">
+                      {coaching.coaching_pairs.map((pair, i) => {
+                        const colors = severityColor[pair.severity] || severityColor.warning;
+                        return (
+                          <div key={i} className={`p-3 rounded-xl ${colors.bg} border ${colors.border}`}>
+                            <div className="flex items-center gap-2 mb-2">
+                              <div className={`w-2 h-2 rounded-full ${colors.dot}`} />
+                              <span className="text-[10px] font-mono text-accent">{pair.timestamp}</span>
+                              <span className="text-[9px] uppercase tracking-wider text-[#71717a]">{pair.severity}</span>
+                            </div>
+                            <div className="grid grid-cols-2 gap-3">
+                              <div>
+                                <span className="text-[9px] uppercase tracking-wider text-red-400/70 block mb-1">Problem</span>
+                                <p className="text-xs text-[#e4e4e7]/90 leading-relaxed">{pair.problem}</p>
+                              </div>
+                              <div>
+                                <span className="text-[9px] uppercase tracking-wider text-emerald-400/70 block mb-1">Fix</span>
+                                <p className="text-xs text-emerald-300/90 leading-relaxed">{pair.fix}</p>
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+
+                  {!coaching.coaching_pairs?.length && coaching.coaching_text && (
+                    <div className="p-4 rounded-xl bg-[#0f0f14] border border-[#2a2a3a] text-sm text-[#e4e4e7] leading-relaxed">
+                      {renderCoachingText(coaching.coaching_text)}
                     </div>
                   )}
                 </div>

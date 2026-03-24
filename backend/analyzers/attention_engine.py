@@ -21,19 +21,7 @@
 
 import numpy as np
 from models.schemas import AudioFrame, VisualFrame, AttentionFrame
-
-# ─── Scoring Weights ───
-
-WEIGHTS = {
-    "audio_energy": 0.25,
-    "pitch_var": 0.15,
-    "speech_pace": 0.10,
-    "motion_density": 0.25,
-    "scene_changes": 0.15,
-    "visual_complexity": 0.10,
-}
-
-DEAD_AIR_THRESHOLD = 35
+from analyzers.category_weights import get_weights, get_thresholds, get_dead_air_threshold
 
 # ─── Normalization helpers ───
 
@@ -54,16 +42,21 @@ def _normalize(value: float, max_val: float) -> float:
 def compute_attention(
     audio_frames: list[AudioFrame],
     visual_frames: list[VisualFrame],
+    category: str = "gaming",
 ) -> list[AttentionFrame]:
     """
     Fuse audio + visual signals into per-second AttentionFrames.
+    Uses CATEGORY-SPECIFIC weights for the Excitement Index.
 
     For each second t:
-    1. excitement_index = weighted sum of audio + visual features × 100
-    2. segment_type = "dead_air" if score < 35 else "highlight"
+    1. excitement_index = category-weighted sum of audio + visual features × 100
+    2. segment_type = "dead_air" if score < threshold else "highlight"
     3. audio_pulse = audio.energy
     4. visual_pulse = visual.motion_density
     """
+    weights = get_weights(category)
+    dead_air_threshold = get_dead_air_threshold(category)
+
     n = min(len(audio_frames), len(visual_frames))
     attention_frames: list[AttentionFrame] = []
 
@@ -71,20 +64,20 @@ def compute_attention(
         audio = audio_frames[t]
         visual = visual_frames[t]
 
-        # Weighted sum of all 6 signals
+        # Category-weighted sum of all 6 signals
         raw_score = (
-            audio.energy * WEIGHTS["audio_energy"]
-            + _normalize(audio.pitch_var, MAX_PITCH_VAR) * WEIGHTS["pitch_var"]
-            + _normalize(audio.speech_pace, MAX_SPEECH_PACE) * WEIGHTS["speech_pace"]
-            + visual.motion_density * WEIGHTS["motion_density"]
-            + (1.0 if visual.scene_change else 0.0) * WEIGHTS["scene_changes"]
-            + visual.visual_complexity * WEIGHTS["visual_complexity"]
+            audio.energy * weights["audio_energy"]
+            + _normalize(audio.pitch_var, MAX_PITCH_VAR) * weights["pitch_var"]
+            + _normalize(audio.speech_pace, MAX_SPEECH_PACE) * weights["speech_pace"]
+            + visual.motion_density * weights["motion_density"]
+            + (1.0 if visual.scene_change else 0.0) * weights["scene_change"]
+            + visual.visual_complexity * weights["visual_complexity"]
         )
 
         # Scale to 0-100 and clamp
         excitement_index = int(min(max(round(raw_score * 100), 0), 100))
 
-        segment_type = "dead_air" if excitement_index < DEAD_AIR_THRESHOLD else "highlight"
+        segment_type = "dead_air" if excitement_index < dead_air_threshold else "highlight"
 
         frame = AttentionFrame(
             timestamp=audio.timestamp,
@@ -153,103 +146,97 @@ def detect_content_smells(
     attention_frames: list[AttentionFrame],
     audio_frames: list[AudioFrame],
     visual_frames: list[VisualFrame],
+    category: str = "gaming",
 ) -> list[AttentionFrame]:
     """
     Post-process: scan for named patterns and add to content_smells[].
+    Uses CATEGORY-SPECIFIC thresholds for detection.
     Also sets mismatch=True for energy_mismatch frames.
     """
+    thresholds = get_thresholds(category)
     n = min(len(attention_frames), len(audio_frames), len(visual_frames))
     if n == 0:
         return attention_frames
 
-    # --- 1. static_frame: motion < 0.05 for 10+ consecutive sec ---
+    # Helper to apply a smell to a streak
+    def _apply_smell(name: str, start: int, end: int, set_mismatch: bool = False):
+        for j in range(start, end):
+            if name not in attention_frames[j].content_smells:
+                attention_frames[j].content_smells.append(name)
+            if set_mismatch:
+                attention_frames[j].mismatch = True
+
+    # --- 1. static_frame: motion < 0.05 for N+ consecutive sec ---
+    static_dur = thresholds["static_frame_duration"]
     streak = 0
     for i in range(n):
         if visual_frames[i].motion_density < 0.05:
             streak += 1
         else:
-            if streak >= 10:
-                for j in range(i - streak, i):
-                    if "static_frame" not in attention_frames[j].content_smells:
-                        attention_frames[j].content_smells.append("static_frame")
+            if streak >= static_dur:
+                _apply_smell("static_frame", i - streak, i)
             streak = 0
-    if streak >= 10:
-        for j in range(n - streak, n):
-            if "static_frame" not in attention_frames[j].content_smells:
-                attention_frames[j].content_smells.append("static_frame")
+    if streak >= static_dur:
+        _apply_smell("static_frame", n - streak, n)
 
-    # --- 2. monotone_valley: pitch_var < 10 Hz for 8+ consecutive sec ---
+    # --- 2. monotone_valley: pitch_var < 10 Hz for N+ consecutive sec ---
+    mono_dur = thresholds["monotone_valley_duration"]
     streak = 0
     for i in range(n):
         if audio_frames[i].pitch_var < 10:
             streak += 1
         else:
-            if streak >= 8:
-                for j in range(i - streak, i):
-                    if "monotone_valley" not in attention_frames[j].content_smells:
-                        attention_frames[j].content_smells.append("monotone_valley")
+            if streak >= mono_dur:
+                _apply_smell("monotone_valley", i - streak, i)
             streak = 0
-    if streak >= 8:
-        for j in range(n - streak, n):
-            if "monotone_valley" not in attention_frames[j].content_smells:
-                attention_frames[j].content_smells.append("monotone_valley")
+    if streak >= mono_dur:
+        _apply_smell("monotone_valley", n - streak, n)
 
-    # --- 3. pacing_stall: no scene_change for 15+ consecutive sec ---
+    # --- 3. pacing_stall: no scene_change for N+ consecutive sec ---
+    pacing_dur = thresholds["pacing_stall_duration"]
     streak = 0
     for i in range(n):
         if not visual_frames[i].scene_change:
             streak += 1
         else:
-            if streak >= 15:
-                for j in range(i - streak, i):
-                    if "pacing_stall" not in attention_frames[j].content_smells:
-                        attention_frames[j].content_smells.append("pacing_stall")
+            if streak >= pacing_dur:
+                _apply_smell("pacing_stall", i - streak, i)
             streak = 0
-    if streak >= 15:
-        for j in range(n - streak, n):
-            if "pacing_stall" not in attention_frames[j].content_smells:
-                attention_frames[j].content_smells.append("pacing_stall")
+    if streak >= pacing_dur:
+        _apply_smell("pacing_stall", n - streak, n)
 
-    # --- 4. energy_mismatch: audio/visual diverge > 0.5 for 3+ sec ---
+    # --- 4. energy_mismatch: audio/visual diverge > threshold for 3+ sec ---
+    mismatch_thresh = thresholds["energy_mismatch_threshold"]
     streak = 0
     for i in range(n):
-        if abs(attention_frames[i].audio_pulse - attention_frames[i].visual_pulse) > 0.5:
+        if abs(attention_frames[i].audio_pulse - attention_frames[i].visual_pulse) > mismatch_thresh:
             streak += 1
         else:
             if streak >= 3:
-                for j in range(i - streak, i):
-                    if "energy_mismatch" not in attention_frames[j].content_smells:
-                        attention_frames[j].content_smells.append("energy_mismatch")
-                    attention_frames[j].mismatch = True
+                _apply_smell("energy_mismatch", i - streak, i, set_mismatch=True)
             streak = 0
     if streak >= 3:
-        for j in range(n - streak, n):
-            if "energy_mismatch" not in attention_frames[j].content_smells:
-                attention_frames[j].content_smells.append("energy_mismatch")
-            attention_frames[j].mismatch = True
+        _apply_smell("energy_mismatch", n - streak, n, set_mismatch=True)
 
-    # --- 5. silent_dead_zone: is_silence for 5+ consecutive sec ---
+    # --- 5. silent_dead_zone: is_silence for N+ consecutive sec ---
+    silence_dur = thresholds["silence_duration"]
     streak = 0
     for i in range(n):
         if audio_frames[i].is_silence:
             streak += 1
         else:
-            if streak >= 5:
-                for j in range(i - streak, i):
-                    if "silent_dead_zone" not in attention_frames[j].content_smells:
-                        attention_frames[j].content_smells.append("silent_dead_zone")
+            if streak >= silence_dur:
+                _apply_smell("silent_dead_zone", i - streak, i)
             streak = 0
-    if streak >= 5:
-        for j in range(n - streak, n):
-            if "silent_dead_zone" not in attention_frames[j].content_smells:
-                attention_frames[j].content_smells.append("silent_dead_zone")
+    if streak >= silence_dur:
+        _apply_smell("silent_dead_zone", n - streak, n)
 
-    # --- 6. opening_weak: first 3 sec excitement < 40 ---
-    if n >= 3:
-        avg_opening = sum(attention_frames[i].excitement_index for i in range(3)) / 3
-        if avg_opening < 40:
-            for i in range(min(3, n)):
-                if "opening_weak" not in attention_frames[i].content_smells:
-                    attention_frames[i].content_smells.append("opening_weak")
+    # --- 6. opening_weak: first N sec excitement < category threshold ---
+    opening_secs = thresholds["opening_weak_seconds"]
+    opening_thresh = thresholds["opening_weak_threshold"]
+    if n >= opening_secs:
+        avg_opening = sum(attention_frames[i].excitement_index for i in range(opening_secs)) / opening_secs
+        if avg_opening < opening_thresh:
+            _apply_smell("opening_weak", 0, min(opening_secs, n))
 
     return attention_frames

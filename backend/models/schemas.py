@@ -63,6 +63,8 @@ class AnalysisResult(BaseModel):
     video_id: str
     filename: str
     duration: float
+    category: str = "gaming"  # "gaming" | "sports" | "education" | "travel"
+    video_title: str = ""     # user-provided title for YouTube comparison
     audio_frames: list[AudioFrame]
     visual_frames: list[VisualFrame]
     attention_frames: list[AttentionFrame]

@@ -32,10 +32,10 @@ _semantic_model = None
 
 
 def get_whisper_model():
-    """Load Whisper 'base' model once (fast for hackathon, decent accuracy)."""
+    """Load Whisper 'tiny' model once for maximum speed."""
     global _whisper_model
     if _whisper_model is None:
-        _whisper_model = whisper.load_model("base")
+        _whisper_model = whisper.load_model("tiny")
     return _whisper_model
 
 

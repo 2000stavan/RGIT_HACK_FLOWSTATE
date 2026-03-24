@@ -1,23 +1,21 @@
 /**
  * ═══════════════════════════════════════════════════════════════
- *   api.js — All API Calls (12 endpoints)
+ *   api.js — All API Calls
  *   OWNER: AMIT (amit/frontend)
- *   DO NOT EDIT if you are not Amit.
  * ═══════════════════════════════════════════════════════════════
- *
- *   Backend runs at http://localhost:8000
- *   See frontend.md for full request/response JSON examples.
  */
 
 import axios from "axios";
 
-const API_BASE = "http://localhost:8000";
+const API_BASE = "http://127.0.0.1:8000";
 
 // ─── Core Endpoints ───
 
-export async function analyzeVideo(file) {
+export async function analyzeVideo(file, category = "gaming", title = "") {
   const formData = new FormData();
   formData.append("file", file);
+  formData.append("category", category);
+  formData.append("title", title);
   const response = await axios.post(`${API_BASE}/api/analyze`, formData, {
     headers: { "Content-Type": "multipart/form-data" },
   });
@@ -44,7 +42,7 @@ export async function compareVideos(fileA, fileB) {
   return response.data;
 }
 
-// ─── Phase 3 Endpoints (Nice-to-Have) ───
+// ─── Phase 3 Endpoints ───
 
 export async function getCoaching(videoId) {
   const response = await axios.post(`${API_BASE}/api/coach/${videoId}`, {});
@@ -66,6 +64,11 @@ export async function getRetention(videoId) {
   return response.data;
 }
 
+export async function getViralComparison(videoId) {
+  const response = await axios.get(`${API_BASE}/api/viral-compare/${videoId}`);
+  return response.data;
+}
+
 export async function abTestClips(files) {
   const formData = new FormData();
   files.forEach((f) => formData.append("clips", f));
@@ -82,5 +85,17 @@ export async function analyzeUrl(url) {
 
 export async function getAutoEdit(videoId) {
   const response = await axios.get(`${API_BASE}/api/auto-edit/${videoId}`);
+  return response.data;
+}
+
+// ─── History Endpoints ───
+
+export async function getUploadHistory() {
+  const response = await axios.get(`${API_BASE}/api/history`);
+  return response.data;
+}
+
+export async function getHistorySummary() {
+  const response = await axios.get(`${API_BASE}/api/history/summary`);
   return response.data;
 }

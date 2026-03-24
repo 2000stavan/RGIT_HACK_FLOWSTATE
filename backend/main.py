@@ -18,7 +18,7 @@
   See implement-stavan.md for exact build instructions.
 """
 
-from fastapi import FastAPI, UploadFile, File, HTTPException, Request
+from fastapi import FastAPI, UploadFile, File, Form, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 import uuid
@@ -36,10 +36,13 @@ from models.schemas import (
 )
 from analyzers.attention_engine import compute_attention, compute_heartbeat_zones, detect_content_smells
 from recommender.recommender import generate_recommendations, find_strengths, suggest_restructure, ai_coach_explain
-from analyzers.audio_analyzer import analyze_audio, summarize_audio_insights
+from analyzers.audio_analyzer import analyze_audio, summarize_audio_insights, get_whisper_model, get_semantic_model
 from analyzers.visual_analyzer import analyze_visual, detect_static_frames
 from db.database import init_db, save_result
 from analyzers.benchmarker import compute_benchmark, compute_momentum, predict_retention_curve, compute_content_dna
+from services.youtube_service import search_viral_videos
+from services.viral_scorer import compute_viral_score, compute_projected_score, generate_viral_insights
+from services.history_service import save_to_history, get_history, get_history_summary, detect_repeated_mistakes
 
 # ─── Logging Setup ───
 
@@ -61,13 +64,8 @@ app = FastAPI(
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        "http://localhost:5173",      # Amit's Vite dev server
-        "http://localhost:3000",       # alternative React port
-        "http://127.0.0.1:5173",      # localhost variant
-        "http://127.0.0.1:3000",
-    ],
-    allow_credentials=True,
+    allow_origins=["*"],
+    allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -95,6 +93,9 @@ def on_startup():
     """Initialize database and uploads directory on app startup."""
     os.makedirs(UPLOAD_DIR, exist_ok=True)
     init_db()
+    logger.info("Pre-loading ML Models into RAM to prevent first-request lag...")
+    get_whisper_model()
+    get_semantic_model()
     logger.info("Hook Architect API started. DB initialized. Ready to analyze videos.")
 
 
@@ -136,20 +137,27 @@ def validate_video_file(filename: str) -> None:
 # ─── Core Endpoints ───
 
 @app.post("/api/analyze")
-async def analyze_video(file: UploadFile = File(...)):
+async def analyze_video(
+    file: UploadFile = File(...),
+    category: str = Form("gaming"),
+    title: str = Form(""),
+):
     """
     Main analysis endpoint — the full pipeline.
     1. Validate & save uploaded video
     2. Extract audio via FFmpeg
     3. Run audio + visual analyzers
-    4. Fuse via attention engine
-    5. Detect content smells
+    4. Fuse via attention engine (category-weighted)
+    5. Detect content smells (category thresholds)
     6. Generate recommendations + strengths + restructure
     7. Build & store AnalysisResult
     8. Persist to SQLite
     """
-    # 0. Validate file type
+    # 0. Validate file type and category
     validate_video_file(file.filename)
+    valid_categories = {"gaming", "sports", "education", "travel"}
+    if category not in valid_categories:
+        category = "gaming"
 
     # 1. Generate unique video ID and save uploaded file
     video_id = str(uuid.uuid4())
@@ -172,7 +180,7 @@ async def analyze_video(file: UploadFile = File(...)):
             detail=f"File too large ({file_size_mb:.0f} MB). Maximum allowed: {MAX_FILE_SIZE_MB} MB.",
         )
 
-    logger.info(f"[{video_id}] Analyzing '{file.filename}' ({file_size_mb:.1f} MB)")
+    logger.info(f"[{video_id}] Analyzing '{file.filename}' ({file_size_mb:.1f} MB) | Category: {category} | Title: {title}")
 
     # 2. Extract audio to .wav
     audio_path = os.path.join(video_dir, "audio.wav")
@@ -207,14 +215,14 @@ async def analyze_video(file: UploadFile = File(...)):
         visual_frames[-1].timestamp if visual_frames else 0,
     ) + 1.0
 
-    # 4. Fuse into attention frames (LIVE — Stavan's engine)
-    attention_frames = compute_attention(audio_frames, visual_frames)
+    # 4. Fuse into attention frames with CATEGORY-SPECIFIC weights
+    attention_frames = compute_attention(audio_frames, visual_frames, category=category)
 
-    # 4b. Post-process: detect content smells (Phase 3)
-    attention_frames = detect_content_smells(attention_frames, audio_frames, visual_frames) or attention_frames
+    # 4b. Post-process: detect content smells with category thresholds
+    attention_frames = detect_content_smells(attention_frames, audio_frames, visual_frames, category=category) or attention_frames
 
-    # 5. Generate recommendations (LIVE — Phase 2)
-    recommendations = generate_recommendations(attention_frames, audio_frames, visual_frames)
+    # 5. Generate recommendations (category-aware)
+    recommendations = generate_recommendations(attention_frames, audio_frames, visual_frames, category=category)
 
     # 5b. Add strengths + restructure suggestions (Phase 3)
     strengths = find_strengths(attention_frames)
@@ -236,6 +244,8 @@ async def analyze_video(file: UploadFile = File(...)):
         video_id=video_id,
         filename=file.filename,
         duration=duration,
+        category=category,
+        video_title=title or file.filename,
         audio_frames=audio_frames,
         visual_frames=visual_frames,
         attention_frames=attention_frames,
@@ -260,8 +270,21 @@ async def analyze_video(file: UploadFile = File(...)):
     except Exception as e:
         logger.warning(f"[{video_id}] DB save failed (non-fatal): {e}")
 
+    # 8. Save to upload history & detect repeated mistakes
+    try:
+        save_to_history(video_id, result)
+        repeated_patterns = detect_repeated_mistakes(result)
+        logger.info(f"[{video_id}] Repeated patterns: {len(repeated_patterns)}")
+    except Exception as e:
+        logger.warning(f"[{video_id}] History save failed (non-fatal): {e}")
+        repeated_patterns = []
+
     logger.info(f"[{video_id}] Analysis complete. Score: {overall_score}/100, {len(recommendations)} recommendations.")
-    return result
+
+    # Return result with repeated patterns attached
+    result_dict = result.dict() if hasattr(result, 'dict') else result.model_dump()
+    result_dict["repeated_patterns"] = repeated_patterns
+    return result_dict
 
 
 def _get_video_duration(video_path: str) -> float:
@@ -309,7 +332,7 @@ async def get_recommendations(video_id: str):
 
 @app.post("/api/coach/{video_id}")
 async def coach(video_id: str):
-    """F19: AI Video Coach — send analysis to Gemini for coaching narrative."""
+    """F19: AI Video Coach — deep disengagement analysis via Llama."""
     if video_id not in RESULTS_STORE:
         raise HTTPException(status_code=404, detail="Video not found")
 
@@ -321,6 +344,8 @@ async def coach(video_id: str):
         "highlight_percentage": result.highlight_percentage,
         "dead_air_percentage": result.dead_air_percentage,
         "duration": result.duration,
+        "video_title": result.video_title,
+        "category": result.category,
         "avg_energy": audio_insights.get("avg_energy", 0),
         "avg_speech_pace": audio_insights.get("avg_speech_pace", 0),
         "total_silence_pct": audio_insights.get("total_silence_pct", 0),
@@ -328,7 +353,11 @@ async def coach(video_id: str):
         "monotone_zones": len(audio_insights.get("monotone_zones", [])),
         "repetitive_zones": len(audio_insights.get("repetitive_zones", [])),
     }
-    return ai_coach_explain(result.recommendations, summary)
+    return ai_coach_explain(
+        result.recommendations, summary,
+        category=result.category,
+        attention_frames=result.attention_frames,
+    )
 
 
 @app.get("/api/benchmark/{video_id}")
@@ -346,7 +375,8 @@ async def momentum(video_id: str):
     if video_id not in RESULTS_STORE:
         raise HTTPException(status_code=404, detail="Video not found")
     result = RESULTS_STORE[video_id]
-    return compute_momentum(result.attention_frames)
+    momentum_data = compute_momentum(result.attention_frames)
+    return {"momentum": momentum_data}
 
 
 @app.get("/api/retention/{video_id}")
@@ -355,7 +385,9 @@ async def retention(video_id: str):
     if video_id not in RESULTS_STORE:
         raise HTTPException(status_code=404, detail="Video not found")
     result = RESULTS_STORE[video_id]
-    return predict_retention_curve(result.attention_frames)
+    curve = predict_retention_curve(result.attention_frames)
+    final_retention = curve[-1]["predicted_retention"] if curve else 0.0
+    return {"retention_curve": curve, "final_retention": final_retention}
 
 
 @app.post("/api/ab-test")
@@ -380,3 +412,65 @@ async def auto_edit(video_id: str):
 async def export_edl(video_id: str):
     """F26: Export edit decision list as .edl file."""
     raise HTTPException(status_code=501, detail="EDL export coming soon.")
+
+
+# ─── Viral Comparison Endpoints ───
+
+@app.get("/api/viral-compare/{video_id}")
+async def viral_compare(video_id: str):
+    """
+    YouTube viral comparison + before/after viral score.
+    Uses content keywords from transcript + title for search.
+    Returns: viral_videos[], insights[], before_score{}, after_score{}
+    """
+    if video_id not in RESULTS_STORE:
+        raise HTTPException(status_code=404, detail="Video not found")
+
+    result = RESULTS_STORE[video_id]
+    result_dict = result.dict() if hasattr(result, 'dict') else result.model_dump()
+
+    # Search YouTube using STRICTLY title and category via LLM optimized query
+    viral_videos = search_viral_videos(
+        category=result.category,
+        title=result.video_title,
+        duration=result.duration,
+    )
+
+    # Generate comparison insights
+    insights = generate_viral_insights(result_dict, viral_videos, result.category)
+
+    # Compute before/after viral scores
+    before_score = compute_viral_score(result_dict, result.category)
+    after_score = compute_projected_score(result_dict, result.recommendations, result.category)
+
+    return {
+        "viral_videos": viral_videos,
+        "insights": insights,
+        "before_score": before_score,
+        "after_score": after_score,
+        "category": result.category,
+        "video_title": result.video_title,
+    }
+
+
+# ─── History Endpoints ───
+
+@app.get("/api/history")
+async def history_list():
+    """Return all past uploads, newest first."""
+    return get_history()
+
+
+@app.get("/api/history/summary")
+async def history_summary():
+    """Return aggregate stats across all uploads."""
+    return get_history_summary()
+
+
+@app.get("/api/history/{video_id}/patterns")
+async def history_patterns(video_id: str):
+    """Return repeated mistakes for a specific upload."""
+    if video_id not in RESULTS_STORE:
+        raise HTTPException(status_code=404, detail="Video not found")
+    result = RESULTS_STORE[video_id]
+    return detect_repeated_mistakes(result)

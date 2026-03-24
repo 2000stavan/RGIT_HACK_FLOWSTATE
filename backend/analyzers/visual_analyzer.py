@@ -21,7 +21,7 @@ import numpy as np
 from models.schemas import VisualFrame
 
 
-def analyze_visual(video_path: str, fps_sample: int = 2) -> list[VisualFrame]:
+def analyze_visual(video_path: str, fps_sample: int = 1) -> list[VisualFrame]:
     """
     Analyze a video file and return per-second VisualFrame features.
 
